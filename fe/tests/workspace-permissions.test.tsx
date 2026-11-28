@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { TenderForm } from '../src/features/tenders/components/tender-form'
 import { TenderList } from '../src/features/tenders/components/tender-list'
 import { WorkspaceRoleProvider, canCreateTender } from '../src/features/organizations/workspace-permissions'
+
+afterEach(cleanup)
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }))
 vi.mock('../src/features/tenders/api', () => ({
@@ -23,7 +25,8 @@ it('shows create action only to a tender writer', async () => {
   unmount()
 
   render(<WorkspaceRoleProvider role="BID_MANAGER"><TenderList slug="manager-org" /></WorkspaceRoleProvider>)
-  expect(await screen.findByRole('link', { name: 'Tạo hồ sơ' })).toBeTruthy()
+  await screen.findByText('Chưa có hồ sơ. Tạo RFQ, E-HSMT hoặc hồ sơ nội bộ đầu tiên.')
+  expect(screen.getByRole('link', { name: 'Tạo hồ sơ' })).toBeTruthy()
 })
 
 it('blocks direct navigation to the create form for a read-only role', () => {
