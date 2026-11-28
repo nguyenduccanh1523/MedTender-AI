@@ -1,14 +1,13 @@
-FROM python:3.12-slim-bookworm AS build
+FROM python:3.12-alpine3.24 AS build
 WORKDIR /app
 RUN pip install --no-cache-dir uv==0.13.10
 COPY ai/pyproject.toml ai/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
-FROM python:3.12-slim-bookworm
+FROM python:3.12-alpine3.24
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates tesseract-ocr tesseract-ocr-eng tesseract-ocr-vie \
-    && rm -rf /var/lib/apt/lists/* && useradd --no-create-home --uid 10001 ai
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++ tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-vie \
+    && adduser -D -H -u 10001 ai
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=build /app/.venv ./.venv
 COPY ai/app ./app

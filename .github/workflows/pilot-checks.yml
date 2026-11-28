@@ -5,6 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: pilot-checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -37,8 +40,8 @@ jobs:
           ENV
           pnpm -C be infra:up
           pnpm -C be infra:test-db:up
-          pnpm -C be db:local-role
           pnpm -C be db:test:deploy
+          pnpm -C be db:local-role
           pnpm -C be test:db
           pnpm -C be test:redis
       - name: Check backend dependencies
@@ -65,9 +68,15 @@ jobs:
           (cd ai && uv sync --locked)
           pnpm -C fe exec playwright install --with-deps chromium
       - name: Build and migrate isolated staging
+        env:
+          CLAMAV_NO_FRESHCLAMD: 'true'
         run: |
           bash be/infra/staging/make-env.sh "$RUNNER_TEMP/medtender-pilot.env" 3300 "$GITHUB_SHA"
-          docker compose -p medtender-pilot-ci --env-file "$RUNNER_TEMP/medtender-pilot.env" -f be/infra/compose.staging.yaml up --build -d --wait --wait-timeout 120
+          stack=(docker compose -p medtender-pilot-ci --env-file "$RUNNER_TEMP/medtender-pilot.env" -f be/infra/compose.staging.yaml -f be/infra/compose.clamav.yaml)
+          node be/infra/staging/clamav-drill.mjs signature > "$RUNNER_TEMP/medtender-canary.hdb"
+          "${stack[@]}" create clamav
+          "${stack[@]}" cp "$RUNNER_TEMP/medtender-canary.hdb" clamav:/var/lib/clamav/medtender-canary.hdb
+          "${stack[@]}" up --build -d --wait --wait-timeout 240
       - name: Run browser workflow and recovery drills
         run: |
           (
@@ -76,6 +85,7 @@ jobs:
             set +a
             export PILOT_E2E_ORIGIN="$APP_ORIGIN"
             bash be/infra/staging/seed-fixtures.sh medtender-pilot-ci "$RUNNER_TEMP/medtender-pilot.env"
+            node be/infra/staging/clamav-drill.mjs
             pnpm -C fe test:e2e
           )
           (cd ai && PYTHONPATH=. .venv/bin/python ../be/infra/staging/benchmark.py)

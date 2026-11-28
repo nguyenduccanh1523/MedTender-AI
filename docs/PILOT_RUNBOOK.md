@@ -65,6 +65,44 @@ Nếu schema mới làm phiên bản trước mất tương thích, xử lý the
 - Workflow [Pilot checks](../.github/workflows/pilot-checks.yml) gồm build và test, so sánh contract sinh lại, quét dependency và Trivy. Chạy quét local bằng `bash be/infra/staging/scan-images.sh pilot-local`. Finding HIGH/CRITICAL làm quét trả lỗi. Rà soát kết quả theo từng image và base image trước khi đánh dấu release đạt.
 - Tài liệu thật cần secret riêng qua secret manager, kho private, TLS tại ingress và ClamAV reachable qua mạng riêng. Với `MEDTENDER_PILOT=1` và `CLAMAV_HOST` đang hoạt động, upload chỉ chuyển sang `CLEAN` khi scanner xác nhận. Nếu scanner tạm lỗi, API trả 503 để người dùng thử hoàn tất lại. Cần đặt giới hạn INSTREAM tương ứng với kích thước hồ sơ được phép và kiểm tra scanner có định nghĩa cập nhật.
 
+## Diễn tập ClamAV và HTTPS
+
+Tạo project staging mới bằng `make-env.sh` và dùng overlay `compose.clamav.yaml`. ClamAV nằm trên mạng scanner nội bộ với cổng 3310 chỉ dùng giữa các container. Mạng cập nhật riêng cho phép FreshClam tải chữ ký. Volume chữ ký được giữ qua lần khởi động. [ClamAV Docker](https://docs.clamav.net/manual/Installing/Docker.html)
+
+```bash
+pilot_dir=$(mktemp -d)
+bash be/infra/staging/make-env.sh "$pilot_dir/staging.env" 3302 pilot-scanner
+stack=(docker compose -p medtender-pilot-scanner --env-file "$pilot_dir/staging.env"
+  -f be/infra/compose.staging.yaml -f be/infra/compose.clamav.yaml)
+node be/infra/staging/clamav-drill.mjs signature > "$pilot_dir/canary.hdb"
+"${stack[@]}" create clamav
+"${stack[@]}" cp "$pilot_dir/canary.hdb" clamav:/var/lib/clamav/medtender-canary.hdb
+"${stack[@]}" up --build -d --wait --wait-timeout 240
+(
+  set -a
+  source "$pilot_dir/staging.env"
+  set +a
+  export PILOT_E2E_ORIGIN="$APP_ORIGIN"
+  bash be/infra/staging/seed-fixtures.sh medtender-pilot-scanner "$pilot_dir/staging.env"
+  node be/infra/staging/clamav-drill.mjs
+  pnpm -C fe test:e2e
+)
+```
+
+Ca kiểm thử nhận một PDF sạch và cách ly một PDF lành tính có chữ ký thử. Chạy chế độ `outage` của script khi dừng ClamAV trong chính project diễn tập để xác nhận API trả 503 và trạng thái file vẫn là `PENDING`. Sau test khởi động lại ClamAV và đợi readiness. Chữ ký thử chỉ dùng với dữ liệu tổng hợp.
+
+Để kiểm thử HTTPS local sau khi kết thúc kiểm thử HTTP, thêm overlay TLS vào cùng project. Caddy dùng CA local, chuyển HTTP 3380 sang HTTPS 3343 và giữ FE/API trong mạng riêng. Dùng CA vừa tạo cho lệnh curl. [Caddy HTTPS local](https://caddyserver.com/docs/automatic-https#local-https)
+
+```bash
+"${stack[@]}" -f be/infra/compose.tls-rehearsal.yaml up -d --wait
+"${stack[@]}" -f be/infra/compose.tls-rehearsal.yaml \
+  cp ingress:/data/caddy/pki/authorities/local/root.crt "$pilot_dir/localhost-ca.crt"
+curl --cacert "$pilot_dir/localhost-ca.crt" https://localhost:3343/login
+curl -I http://localhost:3380/login
+```
+
+Với pilot thật cần tên miền và máy chủ đích, project Supabase riêng, kho private và người nhận cảnh báo. Kiểm tra lại migration, RLS, đường upload/download, chính sách email và runbook khôi phục trên chính môi trường đó.
+
 ## GO/NO-GO cho pilot thật
 
 | Cổng | Kết quả hiện có | Điều kiện chốt ở môi trường pilot |
@@ -73,7 +111,7 @@ Nếu schema mới làm phiên bản trước mất tương thích, xử lý the
 | GO-02 Mạng | DB, Redis, worker và AI nằm trong mạng Compose riêng | Rà firewall, ingress và quyền quản trị trên máy chủ đích |
 | GO-03 Secrets và build | Secret staging tách riêng, audit BE/FE qua ngưỡng HIGH sau khi nâng Next.js, Multer và Effect | Xử lý phát hiện HIGH/CRITICAL còn lại của image, cấp key riêng và kiểm tra log |
 | GO-04 DB | DB trống và nâng cấp 18 → 19 đã chạy, kiểm tra pgvector và RLS | Xác nhận vai trò, migration status và RLS trên DB pilot |
-| GO-05 File | Upload, checksum và kiểm tra tải khác tenant đã chạy, test giao thức scanner đã qua | Chạy ClamAV thật với signature cập nhật, xác nhận cách ly và truy cập kho private |
+| GO-05 File | ClamAV thật đã kiểm tra PDF sạch, cách ly chữ ký thử, chặn tải và trả 503 khi scanner dừng | Xác nhận chữ ký cập nhật và kiểm tra kho private trên hạ tầng đích |
 | GO-06 AI và bằng chứng | Kiểm thử instruction trong tài liệu, schema, kiểm tra nguồn và bộ matching có nhãn | Duyệt nguồn dữ liệu pilot, chạy lại fixture, giữ external AI OFF |
 | GO-07 E2E | Chromium chạy hết luồng đến XLSX/PDF | Chạy lại trên ingress nội bộ và tài khoản thử nghiệm của pilot |
 | GO-08 Job | Test outbox, giao trùng, retry và cancel đã chạy | Kiểm tra giới hạn và phản ứng khi worker mất kết nối ở môi trường đích |

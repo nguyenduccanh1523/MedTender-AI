@@ -17,7 +17,7 @@ psql() {
     name=$(basename "$migration")
     if [ "${name%%_*}" -ge 20261128000000 ]; then mv "$migration" /tmp/; fi
   done
-  pnpm exec prisma migrate deploy
+  node ../node_modules/prisma/build/index.js migrate deploy
 '
 before=$(psql -c 'SELECT count(*) FROM medtender._prisma_migrations WHERE finished_at IS NOT NULL')
 psql <<'SQL'

@@ -1,0 +1,35 @@
+services:
+  api:
+    environment:
+      MEDTENDER_PILOT: "1"
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+    depends_on:
+      clamav: {condition: service_healthy}
+    networks: [scanner]
+
+  worker:
+    environment:
+      MEDTENDER_PILOT: "1"
+
+  clamav:
+    image: clamav/clamav:1.5
+    platform: linux/amd64
+    environment:
+      CLAMAV_NO_FRESHCLAMD: ${CLAMAV_NO_FRESHCLAMD:-false}
+    networks: [scanner, signature-updates]
+    volumes:
+      - clamav-db:/var/lib/clamav
+      - ./staging/clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping=1"]
+      interval: 5s
+      timeout: 4s
+      retries: 36
+
+networks:
+  scanner: {internal: true}
+  signature-updates: {}
+
+volumes:
+  clamav-db:

@@ -123,7 +123,7 @@ Phần nền đã được kiểm tra local. Kết nối Supabase cần điền 
 **Đặt code tại** `be/api/src/modules/documents/`, `be/api/src/modules/ai-policies/`, `be/api/src/modules/legal-notices/`, `be/api/src/integrations/object-storage/`, `be/worker/src/outbox-relay/` và `fe/src/features/documents/`.
 
 - [x] Kiểm tra định dạng, giới hạn upload, mã băm, chính sách nội bộ và việc gọi complete lặp.
-- [ ] Nối scanner mã độc chuyên dụng và kiểm thử cách ly với scanner. Bản hiện tại cách ly file có chữ ký định dạng không khớp.
+- [x] Nối ClamAV và diễn tập cách ly trên staging Docker. Kiểm tra file sạch, file có chữ ký tổng hợp và phản ứng khi scanner dừng. [Bài học 11b](hoc-phong-van/11b-ci-bao-mat-image-va-clamav.md)
 - [x] Tạo `file_assets`, `documents`, `document_versions`, liên kết tender/catalog và chính sách AI có version. Dùng bucket private. Cấp presigned URL có TTL theo quyền và object key do BE tạo. Ghi phân loại, xác nhận quyền sử dụng và phiên bản Terms/Privacy/AI notice đã chấp nhận. Hiển thị thông báo và xác nhận quyền xử lý trước khi upload.
 - [x] Làm `POST …/documents/upload-intents` và `POST …/documents/:id/versions/complete`. API ghi job parser cùng transaction hoàn tất upload. Worker đọc queue bền vững trong PostgreSQL và chỉ chuyển phiên bản mới sang `READY` sau khi lưu kết quả parse.
 - [x] Làm upload wizard có lỗi rõ ràng, trạng thái scan/parse và tải file bằng URL được cấp theo quyền. Hoàn tất khi test chứng minh request complete lặp chỉ tạo một phiên bản và một công việc nghiệp vụ.
