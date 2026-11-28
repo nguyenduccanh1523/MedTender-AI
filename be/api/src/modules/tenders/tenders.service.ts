@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { Prisma, type MembershipRole } from '../../database/generated/client'
+import { lockTenderItems } from './tender-lock'
 import { DatabaseService } from '../../database/database.service'
 import { CacheService } from '../cache/cache.service'
 import { OrganizationsService } from '../organizations/application/organizations.service'
@@ -255,7 +256,14 @@ export class TendersService {
       })
       if (!current) throw new NotFoundException('Không tìm thấy hồ sơ.')
 
-      await tx.tender.delete({ where: { id } })
+      try {
+        await tx.tender.delete({ where: { id } })
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+          throw new ConflictException('Dữ liệu đang được tham chiếu bởi hồ sơ, lần trích xuất hoặc lần phân tích.')
+        }
+        throw error
+      }
       await this.recordAudit(tx, {
         organizationId,
         tenderId: current.id,
@@ -351,7 +359,14 @@ export class TendersService {
         include: { _count: { select: { items: true } } },
       })
       if (!current) throw new NotFoundException('Không tìm thấy lot.')
-      await tx.tenderLot.delete({ where: { id: lotId } })
+      try {
+        await tx.tenderLot.delete({ where: { id: lotId } })
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+          throw new ConflictException('Dữ liệu đang được tham chiếu bởi hồ sơ, lần trích xuất hoặc lần phân tích.')
+        }
+        throw error
+      }
       await tx.tender.update({ where: { id: tenderId }, data: { updatedAt: new Date() } })
       await this.recordAudit(tx, {
         organizationId,
@@ -374,6 +389,7 @@ export class TendersService {
         where: { id: lotId, tenderId, organizationId },
       })
       if (!lot) throw new NotFoundException('Không tìm thấy lot.')
+      await lockTenderItems(tx, organizationId, tenderId)
       const totalItems = await tx.tenderItem.count({
         where: { organizationId, lot: { tenderId } },
       })
@@ -473,7 +489,14 @@ export class TendersService {
       if (!lot) throw new NotFoundException('Không tìm thấy lot.')
       const current = await tx.tenderItem.findFirst({ where: { id: itemId, lotId, organizationId } })
       if (!current) throw new NotFoundException('Không tìm thấy dòng hàng hóa.')
-      await tx.tenderItem.delete({ where: { id: itemId } })
+      try {
+        await tx.tenderItem.delete({ where: { id: itemId } })
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+          throw new ConflictException('Dữ liệu đang được tham chiếu bởi hồ sơ, lần trích xuất hoặc lần phân tích.')
+        }
+        throw error
+      }
       await tx.tender.update({ where: { id: tenderId }, data: { updatedAt: new Date() } })
       await this.recordAudit(tx, {
         organizationId,

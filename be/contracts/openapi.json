@@ -2432,6 +2432,125 @@
         ]
       }
     },
+    "/api/v1/organizations/{slug}/documents/{documentId}/versions/{versionId}/sources": {
+      "get": {
+        "operationId": "DocumentsController_sources",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentSourcesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/documents/{documentId}/versions/{versionId}/pdf-pages/{pageIndex}": {
+      "get": {
+        "operationId": "DocumentsController_sourcePage",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageIndex",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/organizations/{slug}/documents/{documentId}/versions/{versionId}/download-link": {
       "post": {
         "operationId": "DocumentsController_getDownloadLink",
@@ -2517,6 +2636,11 @@
             "description": ""
           }
         },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
         "tags": [
           "documents"
         ]
@@ -2629,6 +2753,1298 @@
         ],
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions": {
+      "get": {
+        "operationId": "ExtractionController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lotId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "extraction"
+        ]
+      },
+      "post": {
+        "operationId": "ExtractionController_create",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "extraction"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions/mapping-preview": {
+      "post": {
+        "operationId": "ExtractionController_preview",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "extraction"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions/{runId}": {
+      "get": {
+        "operationId": "ExtractionController_detail",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "extraction"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions/{runId}/requirements/{requirementId}/corrections": {
+      "post": {
+        "operationId": "ExtractionController_correct",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requirementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "extraction"
+        ]
+      },
+      "get": {
+        "operationId": "ExtractionController_history",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requirementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CorrectionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "extraction"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/options": {
+      "get": {
+        "operationId": "AnalysisController_options",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lotId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/preview": {
+      "post": {
+        "operationId": "AnalysisController_preview",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses": {
+      "post": {
+        "operationId": "AnalysisController_create",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnalysisDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisRunDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      },
+      "get": {
+        "operationId": "AnalysisController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisRunDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}": {
+      "get": {
+        "operationId": "AnalysisController_detail",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/jobs/{jobId}": {
+      "get": {
+        "operationId": "JobsController_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisJobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/jobs/{jobId}/cancel": {
+      "post": {
+        "operationId": "JobsController_cancel",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisJobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/analysis-dashboard": {
+      "get": {
+        "operationId": "AnalysisEventsController_dashboard",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisDashboardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/analysis-events": {
+      "get": {
+        "operationId": "AnalysisEventsController_events",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/matches": {
+      "get": {
+        "operationId": "MatchingController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "UNKNOWN",
+                "NEEDS_REVIEW"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productVersionId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/review-queue": {
+      "get": {
+        "operationId": "ReviewsController_queue",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewQueueEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/reviews": {
+      "get": {
+        "operationId": "ReviewsController_read",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "operationId": "ReviewsController_decide",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/submit-review": {
+      "post": {
+        "operationId": "ReviewsController_submit",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/review-overrides": {
+      "post": {
+        "operationId": "ReviewsController_override",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/exports": {
+      "get": {
+        "operationId": "ReportsController_list",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "operationId": "ReportsController_create",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportExportDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/exports/{exportId}/download": {
+      "get": {
+        "operationId": "ReportsController_download",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "medtender_access": []
+          }
+        ],
+        "tags": [
+          "reports"
         ]
       }
     }
@@ -4251,6 +5667,10 @@
           "sourceQuote": {
             "type": "string",
             "nullable": true
+          },
+          "documentVersionId": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -4514,6 +5934,18 @@
               "QUARANTINED"
             ]
           },
+          "parseStatus": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "PROCESSING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "parseError": {
+            "type": "string"
+          },
           "quarantineReason": {
             "type": "string",
             "nullable": true
@@ -4702,6 +6134,98 @@
           "versions"
         ]
       },
+      "DocumentSourceUnitDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "OCR",
+              "STRUCTURED"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "method",
+          "flags"
+        ]
+      },
+      "DocumentSourceChunkDto": {
+        "type": "object",
+        "properties": {
+          "ordinal": {
+            "type": "number"
+          },
+          "unitIndex": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "ordinal",
+          "unitIndex",
+          "text",
+          "locator"
+        ]
+      },
+      "DocumentSourcesDto": {
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": "string"
+          },
+          "parserVersion": {
+            "type": "number"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentSourceUnitDto"
+            }
+          },
+          "chunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentSourceChunkDto"
+            }
+          },
+          "nextAfter": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "versionId",
+          "parserVersion",
+          "flags",
+          "units",
+          "chunks",
+          "nextAfter"
+        ]
+      },
       "DownloadLinkResponseDto": {
         "type": "object",
         "properties": {
@@ -4799,6 +6323,1593 @@
           "resolvedAt",
           "purgedByUserName",
           "purgedAt"
+        ]
+      },
+      "RunSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "documentTitle": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "lotId",
+          "documentId",
+          "documentTitle",
+          "versionId",
+          "versionLabel",
+          "status",
+          "errorCode",
+          "flags",
+          "createdAt",
+          "total"
+        ]
+      },
+      "ColumnMappingDto": {
+        "type": "object",
+        "properties": {
+          "unitIndex": {
+            "type": "number"
+          },
+          "firstRow": {
+            "type": "number"
+          },
+          "itemNo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitIndex",
+          "firstRow",
+          "itemNo",
+          "name",
+          "quantity",
+          "unit",
+          "requirement"
+        ]
+      },
+      "ExtractionInputDto": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "unitIndex": {
+            "type": "number"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ColumnMappingDto"
+          },
+          "previewHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "versionId"
+        ]
+      },
+      "MappedItemDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number"
+          },
+          "itemNo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "existing": {
+            "type": "boolean"
+          },
+          "requirement": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "itemNo",
+          "name",
+          "quantity",
+          "unit",
+          "existing",
+          "requirement"
+        ]
+      },
+      "MappingPreviewDto": {
+        "type": "object",
+        "properties": {
+          "previewHash": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappedItemDto"
+            }
+          }
+        },
+        "required": [
+          "previewHash",
+          "rows"
+        ]
+      },
+      "ConditionDto": {
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "GTE",
+              "LTE",
+              "GT",
+              "LT",
+              "EQ",
+              "RANGE",
+              "IN",
+              "CONTAINS",
+              "TEXT"
+            ]
+          },
+          "expected": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "qualifiers": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attribute",
+          "operator",
+          "expected",
+          "unit",
+          "qualifiers"
+        ]
+      },
+      "RuleDto": {
+        "type": "object",
+        "properties": {
+          "logic": {
+            "type": "string",
+            "enum": [
+              "SINGLE",
+              "AND",
+              "OR",
+              "REVIEW"
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConditionDto"
+            }
+          },
+          "mandatory": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "logic",
+          "conditions",
+          "mandatory",
+          "flags"
+        ]
+      },
+      "SourceDto": {
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": "string"
+          },
+          "unitIndex": {
+            "type": "number"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "locator": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "versionId",
+          "unitIndex",
+          "ordinal",
+          "locator"
+        ]
+      },
+      "RequirementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "requirementNo": {
+            "type": "number"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "LOT_GLOBAL",
+              "ITEM"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "nullable": true
+          },
+          "itemNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "itemName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rawText": {
+            "type": "string"
+          },
+          "original": {
+            "$ref": "#/components/schemas/RuleDto"
+          },
+          "current": {
+            "$ref": "#/components/schemas/RuleDto"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "requirementNo",
+          "scope",
+          "itemId",
+          "itemNo",
+          "itemName",
+          "rawText",
+          "original",
+          "current",
+          "revision",
+          "sources"
+        ]
+      },
+      "RunDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "documentTitle": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequirementDto"
+            }
+          },
+          "nextAfter": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "lotId",
+          "documentId",
+          "documentTitle",
+          "versionId",
+          "versionLabel",
+          "status",
+          "errorCode",
+          "flags",
+          "createdAt",
+          "total",
+          "requirements",
+          "nextAfter"
+        ]
+      },
+      "CorrectionInputDto": {
+        "type": "object",
+        "properties": {
+          "baseRevision": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleDto"
+          }
+        },
+        "required": [
+          "baseRevision",
+          "reason",
+          "rule"
+        ]
+      },
+      "CorrectionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "reason",
+          "rule",
+          "createdAt"
+        ]
+      },
+      "ChecklistOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "documentTitle": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "lotId",
+          "documentTitle",
+          "versionLabel",
+          "total"
+        ]
+      },
+      "CatalogVersionOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "modelCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "productName",
+          "sku",
+          "versionLabel",
+          "modelCode"
+        ]
+      },
+      "AnalysisOptionsDto": {
+        "type": "object",
+        "properties": {
+          "checklists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistOptionDto"
+            }
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogVersionOptionDto"
+            }
+          }
+        },
+        "required": [
+          "checklists",
+          "versions"
+        ]
+      },
+      "AnalysisCandidateInputDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "itemId",
+          "productVersionId"
+        ]
+      },
+      "AnalysisInputDto": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "extractionRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisCandidateInputDto"
+            }
+          }
+        },
+        "required": [
+          "lotId",
+          "extractionRunId",
+          "candidates"
+        ]
+      },
+      "AnalysisPairItemDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "itemNo": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "candidateCount": {
+            "type": "number"
+          },
+          "requirementCount": {
+            "type": "number"
+          },
+          "pairCount": {
+            "type": "number"
+          },
+          "candidateVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogVersionOptionDto"
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "itemNo",
+          "itemName",
+          "candidateCount",
+          "requirementCount",
+          "pairCount",
+          "candidateVersions"
+        ]
+      },
+      "AnalysisLimitsDto": {
+        "type": "object",
+        "properties": {
+          "perItem": {
+            "type": "number"
+          },
+          "candidates": {
+            "type": "number"
+          },
+          "pairs": {
+            "type": "number"
+          },
+          "requirements": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "perItem",
+          "candidates",
+          "pairs",
+          "requirements"
+        ]
+      },
+      "AnalysisPreviewDto": {
+        "type": "object",
+        "properties": {
+          "previewHash": {
+            "type": "string"
+          },
+          "pairCount": {
+            "type": "number"
+          },
+          "commonCount": {
+            "type": "number"
+          },
+          "candidateCount": {
+            "type": "number"
+          },
+          "documentTitle": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisPairItemDto"
+            }
+          },
+          "limits": {
+            "$ref": "#/components/schemas/AnalysisLimitsDto"
+          }
+        },
+        "required": [
+          "previewHash",
+          "pairCount",
+          "commonCount",
+          "candidateCount",
+          "documentTitle",
+          "versionLabel",
+          "items",
+          "limits"
+        ]
+      },
+      "CreateAnalysisDto": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "extractionRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisCandidateInputDto"
+            }
+          },
+          "previewHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "extractionRunId",
+          "candidates",
+          "previewHash"
+        ]
+      },
+      "AnalysisJobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "REVIEW_REQUIRED",
+              "APPROVED",
+              "CHANGES_REQUESTED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "VERIFYING_SNAPSHOT",
+              "PREPARING_PAIRS",
+              "READY",
+              "MATCHING",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "completedPairs": {
+            "type": "number"
+          },
+          "cancelRequested": {
+            "type": "boolean"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "status",
+          "stage",
+          "attempts",
+          "completedPairs",
+          "cancelRequested",
+          "errorCode",
+          "updatedAt"
+        ]
+      },
+      "AnalysisRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenderId": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "lotName": {
+            "type": "string"
+          },
+          "extractionRunId": {
+            "type": "string"
+          },
+          "pairCount": {
+            "type": "number"
+          },
+          "candidateCount": {
+            "type": "number"
+          },
+          "parentRunId": {
+            "type": "string",
+            "nullable": true
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/AnalysisJobDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenderId",
+          "lotId",
+          "lotCode",
+          "lotName",
+          "extractionRunId",
+          "pairCount",
+          "candidateCount",
+          "canCancel",
+          "createdAt",
+          "job"
+        ]
+      },
+      "AnalysisDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenderId": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "lotName": {
+            "type": "string"
+          },
+          "extractionRunId": {
+            "type": "string"
+          },
+          "pairCount": {
+            "type": "number"
+          },
+          "candidateCount": {
+            "type": "number"
+          },
+          "parentRunId": {
+            "type": "string",
+            "nullable": true
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/AnalysisJobDto"
+          },
+          "documentTitle": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "documentCount": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalysisPairItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tenderId",
+          "lotId",
+          "lotCode",
+          "lotName",
+          "extractionRunId",
+          "pairCount",
+          "candidateCount",
+          "canCancel",
+          "createdAt",
+          "job",
+          "documentTitle",
+          "versionLabel",
+          "documentCount",
+          "items"
+        ]
+      },
+      "AnalysisDashboardDto": {
+        "type": "object",
+        "properties": {
+          "tenders": {
+            "type": "number"
+          },
+          "runs": {
+            "type": "number"
+          },
+          "active": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "number"
+          },
+          "pendingReview": {
+            "type": "number"
+          },
+          "lastActivity": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tenders",
+          "runs",
+          "active",
+          "failed",
+          "ready",
+          "pendingReview"
+        ]
+      },
+      "MatchTraceDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number"
+          },
+          "attribute": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "RULE_MET",
+              "RULE_NOT_MET",
+              "NO_EVIDENCE",
+              "REQUIREMENT_UNVERIFIED",
+              "QUOTE_UNVERIFIED",
+              "WRONG_SCOPE",
+              "RESULT_EVIDENCE_UNVERIFIED",
+              "UNIT_MISMATCH",
+              "CONFLICTING_EVIDENCE",
+              "LOW_OCR",
+              "MANUAL_RULE",
+              "MANUAL_SOURCE_TYPE"
+            ]
+          },
+          "comparison": {
+            "type": "string",
+            "nullable": true
+          },
+          "specIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "index",
+          "status",
+          "reason",
+          "comparison",
+          "specIds"
+        ]
+      },
+      "EvidenceReferenceDto": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "unitIndex": {
+            "type": "number"
+          },
+          "locator": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documentId",
+          "versionId",
+          "title",
+          "versionLabel",
+          "ordinal",
+          "unitIndex",
+          "locator",
+          "quote"
+        ]
+      },
+      "ProductEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionLabel": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          },
+          "unitIndex": {
+            "type": "number"
+          },
+          "locator": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "quote": {
+            "type": "string"
+          },
+          "specId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documentId",
+          "versionId",
+          "title",
+          "versionLabel",
+          "ordinal",
+          "unitIndex",
+          "locator",
+          "quote",
+          "specId"
+        ]
+      },
+      "ReviewedMatchDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceReferenceDto"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "actorName",
+          "evidence"
+        ]
+      },
+      "MatchRowDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "itemNo": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "requirementId": {
+            "type": "string"
+          },
+          "requirementNo": {
+            "type": "number"
+          },
+          "requirementRevision": {
+            "type": "number"
+          },
+          "requirementText": {
+            "type": "string"
+          },
+          "productVersionId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "productVersionLabel": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "modelCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "RULE_MET",
+              "RULE_NOT_MET",
+              "NO_EVIDENCE",
+              "REQUIREMENT_UNVERIFIED",
+              "QUOTE_UNVERIFIED",
+              "WRONG_SCOPE",
+              "RESULT_EVIDENCE_UNVERIFIED",
+              "UNIT_MISMATCH",
+              "CONFLICTING_EVIDENCE",
+              "LOW_OCR",
+              "MANUAL_RULE",
+              "MANUAL_SOURCE_TYPE"
+            ]
+          },
+          "trace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchTraceDto"
+            }
+          },
+          "requirementEvidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceReferenceDto"
+            }
+          },
+          "productEvidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductEvidenceDto"
+            }
+          },
+          "review": {
+            "$ref": "#/components/schemas/ReviewedMatchDto"
+          }
+        },
+        "required": [
+          "position",
+          "itemId",
+          "itemNo",
+          "itemName",
+          "requirementId",
+          "requirementNo",
+          "requirementRevision",
+          "requirementText",
+          "productVersionId",
+          "productName",
+          "productVersionLabel",
+          "sku",
+          "modelCode",
+          "status",
+          "reason",
+          "trace",
+          "requirementEvidence",
+          "productEvidence"
+        ]
+      },
+      "MatchSummaryDto": {
+        "type": "object",
+        "properties": {
+          "engine": {
+            "type": "string"
+          },
+          "PASS": {
+            "type": "number"
+          },
+          "FAIL": {
+            "type": "number"
+          },
+          "UNKNOWN": {
+            "type": "number"
+          },
+          "NEEDS_REVIEW": {
+            "type": "number"
+          },
+          "externalPolicy": {
+            "type": "string",
+            "enum": [
+              "POLICY_BLOCKED_EXTERNAL_AI",
+              "NO_APPROVED_PROVIDER"
+            ]
+          }
+        },
+        "required": [
+          "engine",
+          "PASS",
+          "FAIL",
+          "UNKNOWN",
+          "NEEDS_REVIEW",
+          "externalPolicy"
+        ]
+      },
+      "MatchPageDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchRowDto"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/MatchSummaryDto"
+          },
+          "nextCursor": {
+            "type": "number",
+            "nullable": true
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows",
+          "summary",
+          "nextCursor",
+          "total"
+        ]
+      },
+      "ReviewQueueEntryDto": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "tenderId": {
+            "type": "string"
+          },
+          "tenderTitle": {
+            "type": "string"
+          },
+          "lotName": {
+            "type": "string"
+          },
+          "submittedBy": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pairCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "runId",
+          "tenderId",
+          "tenderTitle",
+          "lotName",
+          "submittedBy",
+          "submittedAt",
+          "pairCount"
+        ]
+      },
+      "ReviewEventDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "OVERRIDDEN",
+              "APPROVED",
+              "CHANGES_REQUESTED"
+            ]
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "position": {
+            "type": "number",
+            "nullable": true
+          },
+          "overrideStatus": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "revision",
+          "action",
+          "actorName",
+          "actorRole",
+          "reason",
+          "createdAt",
+          "position",
+          "overrideStatus"
+        ]
+      },
+      "ReviewStateDto": {
+        "type": "object",
+        "properties": {
+          "reviewRevision": {
+            "type": "number"
+          },
+          "submitted": {
+            "type": "boolean"
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "canOverride": {
+            "type": "boolean"
+          },
+          "decisionBlock": {
+            "type": "string",
+            "nullable": true
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewEventDto"
+            }
+          }
+        },
+        "required": [
+          "reviewRevision",
+          "submitted",
+          "canSubmit",
+          "canDecide",
+          "canOverride",
+          "decisionBlock",
+          "events"
+        ]
+      },
+      "ReviewNoteDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviewDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REQUEST_CHANGES"
+            ]
+          },
+          "reviewRevision": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reviewRevision"
+        ]
+      },
+      "OverrideSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "REQUIREMENT",
+              "PRODUCT"
+            ]
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "versionId",
+          "ordinal"
+        ]
+      },
+      "ReviewOverrideDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/OverrideSourceDto"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "status",
+          "evidence",
+          "reason"
+        ]
+      },
+      "ReportExportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "PDF",
+              "XLSX"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "APPROVED"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "reviewRevision": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "kind",
+          "status",
+          "reviewRevision",
+          "createdAt",
+          "downloadUrl",
+          "errorCode"
+        ]
+      },
+      "ReportsDto": {
+        "type": "object",
+        "properties": {
+          "exports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportExportDto"
+            }
+          },
+          "canDraft": {
+            "type": "boolean"
+          },
+          "canApproved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exports",
+          "canDraft",
+          "canApproved"
+        ]
+      },
+      "ExportInputDto": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "PDF",
+              "XLSX"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "APPROVED"
+            ]
+          }
+        },
+        "required": [
+          "format",
+          "kind"
         ]
       }
     }

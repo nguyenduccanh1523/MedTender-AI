@@ -692,6 +692,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{slug}/documents/{documentId}/versions/{versionId}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/documents/{documentId}/versions/{versionId}/pdf-pages/{pageIndex}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_sourcePage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{slug}/documents/{documentId}/versions/{versionId}/download-link": {
         parameters: {
             query?: never;
@@ -766,6 +798,310 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["DocumentsController_suspendIncidentUploader"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExtractionController_list"];
+        put?: never;
+        post: operations["ExtractionController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions/mapping-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExtractionController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExtractionController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/extractions/{runId}/requirements/{requirementId}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExtractionController_history"];
+        put?: never;
+        post: operations["ExtractionController_correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnalysisController_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AnalysisController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnalysisController_list"];
+        put?: never;
+        post: operations["AnalysisController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnalysisController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["JobsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/jobs/{jobId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["JobsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/analysis-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnalysisEventsController_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/analysis-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnalysisEventsController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MatchingController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReviewsController_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReviewsController_read"];
+        put?: never;
+        post: operations["ReviewsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReviewsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/review-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReviewsController_override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportsController_list"];
+        put?: never;
+        post: operations["ReportsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{slug}/tenders/{tenderId}/analyses/{runId}/exports/{exportId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportsController_download"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1197,6 +1533,7 @@ export interface components {
             unit?: string | null;
             sourceLabel?: string;
             sourceQuote?: string | null;
+            documentVersionId?: string | null;
         };
         PolicyConsentStatusDto: {
             hasConsented: boolean;
@@ -1269,6 +1606,9 @@ export interface components {
             sha256: string;
             /** @enum {string} */
             scanStatus: "PENDING" | "SCANNING" | "CLEAN" | "QUARANTINED";
+            /** @enum {string} */
+            parseStatus?: "QUEUED" | "PROCESSING" | "READY" | "FAILED";
+            parseError?: string;
             quarantineReason: string | null;
             rightsConfirmed: boolean;
             /** Format: date-time */
@@ -1309,6 +1649,28 @@ export interface components {
             versions: components["schemas"]["DocumentVersionSummaryDto"][];
             securityIncidentNotice?: components["schemas"]["SecurityIncidentNoticeDto"] | null;
         };
+        DocumentSourceUnitDto: {
+            label: string;
+            /** @enum {string} */
+            method: "TEXT" | "OCR" | "STRUCTURED";
+            flags: string[];
+        };
+        DocumentSourceChunkDto: {
+            ordinal: number;
+            unitIndex: number;
+            text: string;
+            locator: {
+                [key: string]: unknown;
+            };
+        };
+        DocumentSourcesDto: {
+            versionId: string;
+            parserVersion: number;
+            flags: string[];
+            units: components["schemas"]["DocumentSourceUnitDto"][];
+            chunks: components["schemas"]["DocumentSourceChunkDto"][];
+            nextAfter: number | null;
+        };
         DownloadLinkResponseDto: {
             downloadUrl: string;
             /** Format: date-time */
@@ -1335,6 +1697,403 @@ export interface components {
             purgedByUserName: string | null;
             /** Format: date-time */
             purgedAt: string | null;
+        };
+        RunSummaryDto: {
+            id: string;
+            lotId: string;
+            documentId: string;
+            documentTitle: string;
+            versionId: string;
+            versionLabel: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+            errorCode: string | null;
+            flags: string[];
+            /** Format: date-time */
+            createdAt: string;
+            total: number;
+        };
+        ColumnMappingDto: {
+            unitIndex: number;
+            firstRow: number;
+            itemNo: string;
+            name: string;
+            quantity: string;
+            unit: string;
+            requirement: string;
+        };
+        ExtractionInputDto: {
+            /** Format: uuid */
+            lotId: string;
+            /** Format: uuid */
+            versionId: string;
+            /** Format: uuid */
+            itemId?: string | null;
+            unitIndex?: number;
+            mapping?: components["schemas"]["ColumnMappingDto"];
+            previewHash?: string;
+        };
+        MappedItemDto: {
+            row: number;
+            itemNo: string;
+            name: string;
+            quantity: number;
+            unit: string;
+            existing: boolean;
+            requirement: string;
+        };
+        MappingPreviewDto: {
+            previewHash: string;
+            rows: components["schemas"]["MappedItemDto"][];
+        };
+        ConditionDto: {
+            attribute: string;
+            /** @enum {string} */
+            operator: "GTE" | "LTE" | "GT" | "LT" | "EQ" | "RANGE" | "IN" | "CONTAINS" | "TEXT";
+            expected: string;
+            unit: string;
+            qualifiers: string;
+        };
+        RuleDto: {
+            /** @enum {string} */
+            logic: "SINGLE" | "AND" | "OR" | "REVIEW";
+            conditions: components["schemas"]["ConditionDto"][];
+            mandatory: boolean | null;
+            flags: string[];
+        };
+        SourceDto: {
+            versionId: string;
+            unitIndex: number;
+            ordinal: number;
+            locator: {
+                [key: string]: unknown;
+            };
+        };
+        RequirementDto: {
+            id: string;
+            requirementNo: number;
+            /** @enum {string} */
+            scope: "LOT_GLOBAL" | "ITEM";
+            itemId: string | null;
+            itemNo: string | null;
+            itemName: string | null;
+            rawText: string;
+            original: components["schemas"]["RuleDto"];
+            current: components["schemas"]["RuleDto"];
+            revision: number;
+            sources: components["schemas"]["SourceDto"][];
+        };
+        RunDetailDto: {
+            id: string;
+            lotId: string;
+            documentId: string;
+            documentTitle: string;
+            versionId: string;
+            versionLabel: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+            errorCode: string | null;
+            flags: string[];
+            /** Format: date-time */
+            createdAt: string;
+            total: number;
+            requirements: components["schemas"]["RequirementDto"][];
+            nextAfter: number | null;
+        };
+        CorrectionInputDto: {
+            baseRevision: number;
+            reason: string;
+            rule: components["schemas"]["RuleDto"];
+        };
+        CorrectionDto: {
+            revision: number;
+            reason: string;
+            rule: components["schemas"]["RuleDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ChecklistOptionDto: {
+            id: string;
+            lotId: string;
+            documentTitle: string;
+            versionLabel: string;
+            total: number;
+        };
+        CatalogVersionOptionDto: {
+            id: string;
+            productName: string;
+            sku: string;
+            versionLabel: string;
+            modelCode: string;
+        };
+        AnalysisOptionsDto: {
+            checklists: components["schemas"]["ChecklistOptionDto"][];
+            versions: components["schemas"]["CatalogVersionOptionDto"][];
+        };
+        AnalysisCandidateInputDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            productVersionId: string;
+        };
+        AnalysisInputDto: {
+            /** Format: uuid */
+            lotId: string;
+            /** Format: uuid */
+            extractionRunId: string;
+            /** Format: uuid */
+            parentRunId?: string;
+            candidates: components["schemas"]["AnalysisCandidateInputDto"][];
+        };
+        AnalysisPairItemDto: {
+            itemId: string;
+            itemNo: string;
+            itemName: string;
+            candidateCount: number;
+            requirementCount: number;
+            pairCount: number;
+            candidateVersions: components["schemas"]["CatalogVersionOptionDto"][];
+        };
+        AnalysisLimitsDto: {
+            perItem: number;
+            candidates: number;
+            pairs: number;
+            requirements: number;
+        };
+        AnalysisPreviewDto: {
+            previewHash: string;
+            pairCount: number;
+            commonCount: number;
+            candidateCount: number;
+            documentTitle: string;
+            versionLabel: string;
+            items: components["schemas"]["AnalysisPairItemDto"][];
+            limits: components["schemas"]["AnalysisLimitsDto"];
+        };
+        CreateAnalysisDto: {
+            /** Format: uuid */
+            lotId: string;
+            /** Format: uuid */
+            extractionRunId: string;
+            /** Format: uuid */
+            parentRunId?: string;
+            candidates: components["schemas"]["AnalysisCandidateInputDto"][];
+            previewHash: string;
+        };
+        AnalysisJobDto: {
+            id: string;
+            runId: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "READY" | "REVIEW_REQUIRED" | "APPROVED" | "CHANGES_REQUESTED" | "FAILED" | "CANCELLED";
+            /** @enum {string} */
+            stage: "QUEUED" | "VERIFYING_SNAPSHOT" | "PREPARING_PAIRS" | "READY" | "MATCHING" | "REVIEW_REQUIRED";
+            attempts: number;
+            completedPairs: number;
+            cancelRequested: boolean;
+            errorCode: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AnalysisRunDto: {
+            id: string;
+            tenderId: string;
+            lotId: string;
+            lotCode: string;
+            lotName: string;
+            extractionRunId: string;
+            pairCount: number;
+            candidateCount: number;
+            parentRunId?: string | null;
+            canCancel: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            job: components["schemas"]["AnalysisJobDto"];
+        };
+        AnalysisDetailDto: {
+            id: string;
+            tenderId: string;
+            lotId: string;
+            lotCode: string;
+            lotName: string;
+            extractionRunId: string;
+            pairCount: number;
+            candidateCount: number;
+            parentRunId?: string | null;
+            canCancel: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            job: components["schemas"]["AnalysisJobDto"];
+            documentTitle: string;
+            versionLabel: string;
+            documentCount: number;
+            items: components["schemas"]["AnalysisPairItemDto"][];
+        };
+        AnalysisDashboardDto: {
+            tenders: number;
+            runs: number;
+            active: number;
+            failed: number;
+            ready: number;
+            pendingReview: number;
+            lastActivity?: string | null;
+        };
+        MatchTraceDto: {
+            index: number;
+            attribute?: string;
+            /** @enum {string} */
+            status: "PASS" | "FAIL" | "UNKNOWN" | "NEEDS_REVIEW";
+            /** @enum {string} */
+            reason: "RULE_MET" | "RULE_NOT_MET" | "NO_EVIDENCE" | "REQUIREMENT_UNVERIFIED" | "QUOTE_UNVERIFIED" | "WRONG_SCOPE" | "RESULT_EVIDENCE_UNVERIFIED" | "UNIT_MISMATCH" | "CONFLICTING_EVIDENCE" | "LOW_OCR" | "MANUAL_RULE" | "MANUAL_SOURCE_TYPE";
+            comparison: string | null;
+            specIds: string[];
+        };
+        EvidenceReferenceDto: {
+            documentId: string;
+            versionId: string;
+            title: string;
+            versionLabel: string;
+            ordinal: number;
+            unitIndex: number;
+            locator: {
+                [key: string]: unknown;
+            };
+            quote: string;
+        };
+        ProductEvidenceDto: {
+            documentId: string;
+            versionId: string;
+            title: string;
+            versionLabel: string;
+            ordinal: number;
+            unitIndex: number;
+            locator: {
+                [key: string]: unknown;
+            };
+            quote: string;
+            specId: string;
+        };
+        ReviewedMatchDto: {
+            /** @enum {string} */
+            status: "PASS" | "FAIL" | "UNKNOWN" | "NEEDS_REVIEW";
+            reason: string;
+            actorName: string;
+            evidence: components["schemas"]["EvidenceReferenceDto"];
+        };
+        MatchRowDto: {
+            position: number;
+            itemId: string;
+            itemNo: string;
+            itemName: string;
+            requirementId: string;
+            requirementNo: number;
+            requirementRevision: number;
+            requirementText: string;
+            productVersionId: string;
+            productName: string;
+            productVersionLabel: string;
+            sku: string;
+            modelCode: string;
+            /** @enum {string} */
+            status: "PASS" | "FAIL" | "UNKNOWN" | "NEEDS_REVIEW";
+            /** @enum {string} */
+            reason: "RULE_MET" | "RULE_NOT_MET" | "NO_EVIDENCE" | "REQUIREMENT_UNVERIFIED" | "QUOTE_UNVERIFIED" | "WRONG_SCOPE" | "RESULT_EVIDENCE_UNVERIFIED" | "UNIT_MISMATCH" | "CONFLICTING_EVIDENCE" | "LOW_OCR" | "MANUAL_RULE" | "MANUAL_SOURCE_TYPE";
+            trace: components["schemas"]["MatchTraceDto"][];
+            requirementEvidence: components["schemas"]["EvidenceReferenceDto"][];
+            productEvidence: components["schemas"]["ProductEvidenceDto"][];
+            review?: components["schemas"]["ReviewedMatchDto"];
+        };
+        MatchSummaryDto: {
+            engine: string;
+            PASS: number;
+            FAIL: number;
+            UNKNOWN: number;
+            NEEDS_REVIEW: number;
+            /** @enum {string} */
+            externalPolicy: "POLICY_BLOCKED_EXTERNAL_AI" | "NO_APPROVED_PROVIDER";
+        };
+        MatchPageDto: {
+            rows: components["schemas"]["MatchRowDto"][];
+            summary: components["schemas"]["MatchSummaryDto"];
+            nextCursor: number | null;
+            total: number;
+        };
+        ReviewQueueEntryDto: {
+            runId: string;
+            tenderId: string;
+            tenderTitle: string;
+            lotName: string;
+            submittedBy: string;
+            /** Format: date-time */
+            submittedAt: string;
+            pairCount: number;
+        };
+        ReviewEventDto: {
+            revision: number;
+            /** @enum {string} */
+            action: "SUBMITTED" | "OVERRIDDEN" | "APPROVED" | "CHANGES_REQUESTED";
+            actorName: string;
+            actorRole: string;
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+            position: number | null;
+            overrideStatus: string | null;
+        };
+        ReviewStateDto: {
+            reviewRevision: number;
+            submitted: boolean;
+            canSubmit: boolean;
+            canDecide: boolean;
+            canOverride: boolean;
+            decisionBlock: string | null;
+            events: components["schemas"]["ReviewEventDto"][];
+        };
+        ReviewNoteDto: {
+            reason?: string;
+        };
+        ReviewDecisionDto: {
+            /** @enum {string} */
+            decision: "APPROVE" | "REQUEST_CHANGES";
+            reviewRevision: number;
+            reason?: string;
+        };
+        OverrideSourceDto: {
+            /** @enum {string} */
+            kind: "REQUIREMENT" | "PRODUCT";
+            versionId: string;
+            ordinal: number;
+        };
+        ReviewOverrideDto: {
+            position: number;
+            /** @enum {string} */
+            status: "PASS" | "FAIL" | "UNKNOWN" | "NEEDS_REVIEW";
+            evidence: components["schemas"]["OverrideSourceDto"];
+            reason: string;
+        };
+        ReportExportDto: {
+            id: string;
+            /** @enum {string} */
+            format: "PDF" | "XLSX";
+            /** @enum {string} */
+            kind: "DRAFT" | "APPROVED";
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "READY" | "FAILED";
+            reviewRevision: number;
+            /** Format: date-time */
+            createdAt: string;
+            downloadUrl: string | null;
+            errorCode: string | null;
+        };
+        ReportsDto: {
+            exports: components["schemas"]["ReportExportDto"][];
+            canDraft: boolean;
+            canApproved: boolean;
+        };
+        ExportInputDto: {
+            /** @enum {string} */
+            format: "PDF" | "XLSX";
+            /** @enum {string} */
+            kind: "DRAFT" | "APPROVED";
         };
     };
     responses: never;
@@ -2650,6 +3409,54 @@ export interface operations {
             };
         };
     };
+    DocumentsController_sources: {
+        parameters: {
+            query: {
+                after: string;
+                unit: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                documentId: string;
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentSourcesDto"];
+                };
+            };
+        };
+    };
+    DocumentsController_sourcePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                documentId: string;
+                versionId: string;
+                pageIndex: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DocumentsController_getDownloadLink: {
         parameters: {
             query?: never;
@@ -2749,6 +3556,593 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExtractionController_list: {
+        parameters: {
+            query?: {
+                lotId?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummaryDto"][];
+                };
+            };
+        };
+    };
+    ExtractionController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractionInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummaryDto"];
+                };
+            };
+        };
+    };
+    ExtractionController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractionInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingPreviewDto"];
+                };
+            };
+        };
+    };
+    ExtractionController_detail: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailDto"];
+                };
+            };
+        };
+    };
+    ExtractionController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+                requirementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionDto"][];
+                };
+            };
+        };
+    };
+    ExtractionController_correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+                requirementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionDto"];
+                };
+            };
+        };
+    };
+    AnalysisController_options: {
+        parameters: {
+            query?: {
+                lotId?: string;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOptionsDto"];
+                };
+            };
+        };
+    };
+    AnalysisController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisPreviewDto"];
+                };
+            };
+        };
+    };
+    AnalysisController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisRunDto"][];
+                };
+            };
+        };
+    };
+    AnalysisController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                tenderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalysisDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisRunDto"];
+                };
+            };
+        };
+    };
+    AnalysisController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDetailDto"];
+                };
+            };
+        };
+    };
+    JobsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisJobDto"];
+                };
+            };
+        };
+    };
+    JobsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisJobDto"];
+                };
+            };
+        };
+    };
+    AnalysisEventsController_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDashboardDto"];
+                };
+            };
+        };
+    };
+    AnalysisEventsController_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MatchingController_list: {
+        parameters: {
+            query?: {
+                after?: number;
+                status?: "PASS" | "FAIL" | "UNKNOWN" | "NEEDS_REVIEW";
+                itemId?: string;
+                productVersionId?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchPageDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueEntryDto"][];
+                };
+            };
+        };
+    };
+    ReviewsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStateDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStateDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewNoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStateDto"];
+                };
+            };
+        };
+    };
+    ReviewsController_override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewOverrideDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStateDto"];
+                };
+            };
+        };
+    };
+    ReportsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportsDto"];
+                };
+            };
+        };
+    };
+    ReportsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportExportDto"];
+                };
+            };
+        };
+    };
+    ReportsController_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                tenderId: string;
+                runId: string;
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

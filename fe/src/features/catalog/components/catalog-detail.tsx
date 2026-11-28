@@ -119,6 +119,7 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
   const [specUnit, setSpecUnit] = useState('')
   const [sourceLabel, setSourceLabel] = useState('')
   const [sourceQuote, setSourceQuote] = useState('')
+  const [sourceVersionId, setSourceVersionId] = useState('')
 
   const [editingSpecId, setEditingSpecId] = useState<string | null>(null)
   const [editSpecKey, setEditSpecKey] = useState('')
@@ -126,6 +127,7 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
   const [editSpecUnit, setEditSpecUnit] = useState('')
   const [editSourceLabel, setEditSourceLabel] = useState('')
   const [editSourceQuote, setEditSourceQuote] = useState('')
+  const [editSourceVersionId, setEditSourceVersionId] = useState('')
   const [pendingDeleteSpec, setPendingDeleteSpec] = useState<ProductSpecification | null>(null)
   const [savingSpecBusy, setSavingSpecBusy] = useState(false)
 
@@ -134,6 +136,8 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
   // Step 05: Linked documents state
   const [linkedDocs, setLinkedDocs] = useState<DocumentDetail[]>([])
   const [docsLoading, setDocsLoading] = useState(false)
+  const sourceVersions = linkedDocs.flatMap(doc => doc.versions.filter(version => version.status === 'READY')
+    .map(version => ({ id: version.id, label: `${doc.title} · ${version.versionLabel}${version.parseStatus === 'READY' ? '' : ' (chưa đọc xong)'}` })))
   const [showUploadModal, setShowUploadModal] = useState(false)
 
   const loadDocs = useCallback(async () => {
@@ -371,12 +375,14 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
         unit: specUnit.trim() || undefined,
         sourceLabel: sourceLabel.trim(),
         sourceQuote: sourceQuote.trim() || undefined,
+        documentVersionId: sourceVersionId || undefined,
       })
       setSpecKey('')
       setSpecValue('')
       setSpecUnit('')
       setSourceLabel('')
       setSourceQuote('')
+      setSourceVersionId('')
       setAddingSpec(false)
       await loadProduct(activeVersion.id)
       setNotice(`Đã lưu thông số kỹ thuật "${savedName}" kèm truy vết nguồn vào ${activeVersion.versionLabel}.`)
@@ -395,6 +401,7 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
     setEditSpecUnit(spec.unit ?? '')
     setEditSourceLabel(spec.sourceLabel)
     setEditSourceQuote(spec.sourceQuote ?? '')
+    setEditSourceVersionId(spec.documentVersionId ?? '')
   }
 
   async function handleSaveSpec(event: FormEvent<HTMLFormElement>, specId: string) {
@@ -412,6 +419,7 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
         unit: editSpecUnit.trim() || null,
         sourceLabel: editSourceLabel.trim(),
         sourceQuote: editSourceQuote.trim() || null,
+        documentVersionId: editSourceVersionId || null,
       })
       setEditingSpecId(null)
       await loadProduct(activeVersion.id)
@@ -876,12 +884,20 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
                   />
                 </label>
                 <label className="span-2">
-                  Trích dẫn nguyên văn từ tài liệu (sourceQuote)
+                  Phiên bản tài liệu nguồn
+                  <select value={sourceVersionId} onChange={event => setSourceVersionId(event.target.value)}>
+                    <option value="">Chọn tài liệu đã đính kèm</option>
+                    {sourceVersions.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
+                  </select>
+                  <small className="muted">Tải brochure của sản phẩm ở mục tài liệu bên dưới để đối chiếu có nguồn.</small>
+                </label>
+                <label className="span-2">
+                  Trích dẫn nguyên văn từ tài liệu
                   <input
                     maxLength={2000}
                     value={sourceQuote}
                     onChange={(event) => setSourceQuote(event.target.value)}
-                    placeholder="VD: Rechargeable Li-ion battery providing at least 120 minutes of continuous monitoring"
+                    placeholder="Ví dụ: Điện áp: 220 V"
                   />
                 </label>
               </div>
@@ -977,6 +993,15 @@ export function CatalogDetailView({ slug, productId }: { slug: string; productId
                           value={editSourceLabel}
                           onChange={(e) => setEditSourceLabel(e.target.value)}
                         />
+                      </label>
+                      <label className="span-2">
+                        Phiên bản tài liệu nguồn
+                        <select value={editSourceVersionId} onChange={event => setEditSourceVersionId(event.target.value)}>
+                          <option value="">Chọn tài liệu đã đính kèm</option>
+                          {editSourceVersionId && !sourceVersions.some(source => source.id === editSourceVersionId) &&
+                            <option value={editSourceVersionId}>Phiên bản nguồn đã liên kết</option>}
+                          {sourceVersions.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
+                        </select>
                       </label>
                       <label className="span-2">
                         Trích dẫn nguyên văn

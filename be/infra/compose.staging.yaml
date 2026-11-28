@@ -1,0 +1,136 @@
+name: medtender-staging
+
+x-backend-build: &backend-build
+  context: ../..
+  dockerfile: be/infra/images/Dockerfile.backend
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://medtender_app:${MEDTENDER_APP_PASSWORD:?Set MEDTENDER_APP_PASSWORD}@postgres:5432/medtender?schema=medtender
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+  STORAGE_PROVIDER: local
+  STORAGE_VAULT_DIR: /vault
+  DOCUMENT_PARSER_ORIGIN: http://ai:8000
+  DOCUMENT_PARSER_TOKEN: ${DOCUMENT_PARSER_TOKEN:?Set DOCUMENT_PARSER_TOKEN}
+  EXTERNAL_AI_MODE: OFF
+  MEDTENDER_PILOT: ${MEDTENDER_PILOT:-0}
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
+    environment:
+      POSTGRES_DB: medtender
+      POSTGRES_USER: medtender_migrator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      MEDTENDER_APP_PASSWORD: ${MEDTENDER_APP_PASSWORD:?Set MEDTENDER_APP_PASSWORD}
+    networks: [data]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./staging/init-runtime.sh:/docker-entrypoint-initdb.d/01-runtime.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: medtender-migrate:${IMAGE_TAG:-staging}
+    build:
+      <<: *backend-build
+      target: migration
+    environment:
+      DATABASE_MIGRATION_URL: postgresql://medtender_migrator:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/medtender?schema=medtender
+    networks: [data]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --requirepass \"$$REDISCLI_AUTH\""]
+    networks: [data]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ai:
+    image: medtender-ai:${IMAGE_TAG:-staging}
+    build: {context: ../.., dockerfile: be/infra/images/Dockerfile.ai}
+    environment:
+      DOCUMENT_PARSER_TOKEN: ${DOCUMENT_PARSER_TOKEN:?Set DOCUMENT_PARSER_TOKEN}
+      OCR_LANGS: vie+eng
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/internal/v1/health/ready', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  api:
+    image: medtender-api:${IMAGE_TAG:-staging}
+    build:
+      <<: *backend-build
+      target: api
+    environment:
+      <<: *backend-env
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET}
+      OPERATIONS_TOKEN: ${OPERATIONS_TOKEN:?Set OPERATIONS_TOKEN}
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN}
+      EMAIL_DELIVERY_MODE: LOG
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+    networks: [data, web]
+    volumes: [vault:/vault]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      ai: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/ready').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  worker:
+    image: medtender-worker:${IMAGE_TAG:-staging}
+    build:
+      <<: *backend-build
+      target: worker
+    environment: *backend-env
+    networks: [data]
+    volumes: [vault:/vault]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      ai: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "../probe-worker.cjs"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  fe:
+    image: medtender-fe:${IMAGE_TAG:-staging}
+    build: {context: ../.., dockerfile: be/infra/images/Dockerfile.frontend}
+    networks: [web]
+    ports: ["127.0.0.1:${FE_PORT:-3300}:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+networks:
+  data: {internal: true}
+  web: {}
+
+volumes:
+  postgres-data:
+  redis-data:
+  vault:

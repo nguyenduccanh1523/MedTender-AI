@@ -4,9 +4,9 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common'
 import * as crypto from 'crypto'
-import { DatabaseService } from '../../database/database.service'
 import {
   DataClassification,
   DocumentVersionStatus,
@@ -14,6 +14,9 @@ import {
   MembershipRole,
   Prisma,
 } from '../../database/generated/client'
+import { type ParseUnit } from '../../integrations/document-parser/parse-contract'
+import { renderDocumentPage } from '../../integrations/document-parser/parser-client'
+import { scanUpload } from '../../integrations/malware-scanner/clamav'
 import { ObjectStorageService } from '../../integrations/object-storage/object-storage.service'
 import { AiPoliciesService } from '../ai-policies/ai-policies.service'
 import { CacheService } from '../cache/cache.service'
@@ -23,6 +26,7 @@ import {
   AcceptPolicyConsentDto,
   CompleteUploadDto,
   DocumentDetailDto,
+  DocumentSourcesDto,
   DownloadLinkResponseDto,
   PolicyConsentStatusDto,
   RequestUploadIntentDto,
@@ -36,7 +40,6 @@ const uploadRoles = new Set<MembershipRole>(['OWNER', 'ADMIN', 'BID_MANAGER', 'C
 @Injectable()
 export class DocumentsService {
   constructor(
-    private readonly database: DatabaseService,
     private readonly organizations: OrganizationsService,
     private readonly storage: ObjectStorageService,
     private readonly aiPolicies: AiPoliciesService,
@@ -75,24 +78,28 @@ export class DocumentsService {
         },
       })
 
-      const dto: PolicyConsentStatusDto = {
-        hasConsented: Boolean(consent && consent.termsAccepted && consent.privacyAccepted),
-        currentPolicyVersion: LEGAL_NOTICES.CURRENT_POLICY_VERSION,
-        acceptedAt: consent ? consent.acceptedAt : null,
-        termsTitle: LEGAL_NOTICES.TERMS_TITLE,
-        termsSummary: LEGAL_NOTICES.TERMS_SUMMARY,
-        privacyTitle: LEGAL_NOTICES.PRIVACY_TITLE,
-        privacySummary: LEGAL_NOTICES.PRIVACY_SUMMARY,
-        aiNoticeTitle: LEGAL_NOTICES.AI_NOTICE_TITLE,
-        aiNoticeSummary: LEGAL_NOTICES.AI_NOTICE_SUMMARY,
-      }
-      return dto
+      const accepted = consent?.termsAccepted && consent.privacyAccepted && consent.aiNoticeAccepted
+      return this.policyConsentDto(accepted ? consent.acceptedAt : null)
     })
 
     if (this.cache) {
       await this.cache.set(cacheKey, result, 60)
     }
     return result
+  }
+
+  private policyConsentDto(acceptedAt: Date | null): PolicyConsentStatusDto {
+    return {
+      hasConsented: acceptedAt !== null,
+      acceptedAt,
+      currentPolicyVersion: LEGAL_NOTICES.CURRENT_POLICY_VERSION,
+      termsTitle: LEGAL_NOTICES.TERMS_TITLE,
+      termsSummary: LEGAL_NOTICES.TERMS_SUMMARY,
+      privacyTitle: LEGAL_NOTICES.PRIVACY_TITLE,
+      privacySummary: LEGAL_NOTICES.PRIVACY_SUMMARY,
+      aiNoticeTitle: LEGAL_NOTICES.AI_NOTICE_TITLE,
+      aiNoticeSummary: LEGAL_NOTICES.AI_NOTICE_SUMMARY,
+    }
   }
 
   async acceptPolicyConsent(
@@ -104,7 +111,11 @@ export class DocumentsService {
       throw new BadRequestException('Bạn cần đồng ý với các điều khoản và chính sách để tiếp tục.')
     }
 
-    return this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+    if (body.policyVersion && body.policyVersion !== LEGAL_NOTICES.CURRENT_POLICY_VERSION) {
+      throw new ConflictException('Chính sách đã cập nhật. Vui lòng mở lại điều khoản hiện tại.')
+    }
+
+    const result = await this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
       const consent = await tx.userPolicyConsent.upsert({
         where: {
           organizationId_userId_policyVersion: {
@@ -140,9 +151,10 @@ export class DocumentsService {
         },
       })
 
-      this.invalidateOrgCache(organizationId)
-      return this.getPolicyConsentStatus(userId, slug)
+      return { organizationId, acceptedAt: consent.acceptedAt }
     })
+    await this.invalidateOrgCache(result.organizationId)
+    return this.policyConsentDto(result.acceptedAt)
   }
 
   async createUploadIntent(
@@ -167,7 +179,7 @@ export class DocumentsService {
           },
         },
       })
-      if (!consent) {
+      if (!consent?.termsAccepted || !consent.privacyAccepted || !consent.aiNoticeAccepted) {
         throw new ForbiddenException(
           'Bạn cần xác nhận Chính sách dữ liệu & Pháp lý trước khi tải tệp lần đầu.',
         )
@@ -282,12 +294,7 @@ export class DocumentsService {
     token: string,
     buffer: Buffer,
   ): Promise<{ success: boolean; sha256: string }> {
-    console.log(
-      `[DocumentsService.uploadStream] Received upload request: userId="${userId}", slug="${slug}", intentId="${intentId}", tokenLength=${token ? token.length : 0}, bufferBytes=${buffer ? buffer.length : 0}`,
-    )
-
     if (!token) {
-      console.error(`[DocumentsService.uploadStream] Missing upload token for intentId: ${intentId}`)
       throw new ForbiddenException('Thiếu token xác thực upload.')
     }
 
@@ -304,43 +311,27 @@ export class DocumentsService {
       })
 
       if (!asset) {
-        console.error(
-          `[DocumentsService.uploadStream] Asset not found for intentId: ${intentId} in organizationId: ${organizationId}`,
-        )
         throw new NotFoundException('Yêu cầu tải lên không tồn tại hoặc đã bị hủy.')
       }
 
       if (asset.organizationId !== organizationId) {
-        console.error(
-          `[DocumentsService.uploadStream] Organization mismatch: asset belongs to "${asset.organizationId}", session has "${organizationId}"`,
-        )
         throw new ForbiddenException('Tài liệu không thuộc tổ chức hiện tại.')
       }
 
       if (asset.uploadTokenHash !== tokenHash) {
-        console.error(
-          `[DocumentsService.uploadStream] Token hash mismatch for asset ${intentId}! Provided token hash "${tokenHash}" !== asset token hash "${asset.uploadTokenHash}"`,
-        )
         throw new ForbiddenException('Token upload không hợp lệ hoặc đã hết hạn.')
       }
 
       if (asset.consumedAt) {
-        console.error(`[DocumentsService.uploadStream] Asset ${intentId} was already consumed at: ${asset.consumedAt.toISOString()}`)
         throw new ConflictException('Token upload này đã được sử dụng (chỉ dùng 1 lần).')
       }
 
       if (new Date() > asset.expiresAt) {
-        console.error(
-          `[DocumentsService.uploadStream] Asset ${intentId} upload window expired at ${asset.expiresAt.toISOString()}, now is ${new Date().toISOString()}`,
-        )
         throw new ForbiddenException('Thời hạn tải tệp lên đã hết hạn (10 phút).')
       }
 
       // Verify byte size matches declared size
       if (BigInt(buffer.length) !== asset.sizeBytes) {
-        console.error(
-          `[DocumentsService.uploadStream] Byte size mismatch: uploaded ${buffer.length} bytes, declared ${asset.sizeBytes} bytes`,
-        )
         throw new BadRequestException(
           `Kích thước tệp tải lên (${buffer.length} bytes) không khớp với khai báo (${asset.sizeBytes} bytes).`,
         )
@@ -349,9 +340,6 @@ export class DocumentsService {
       // Verify SHA-256 matches declared hash
       const computedSha = crypto.createHash('sha256').update(buffer).digest('hex')
       if (computedSha.toLowerCase() !== asset.sha256.toLowerCase()) {
-        console.error(
-          `[DocumentsService.uploadStream] SHA-256 hash mismatch! Computed: "${computedSha}", Declared: "${asset.sha256}"`,
-        )
         throw new BadRequestException(
           'Mã băm SHA-256 của tệp không khớp với khai báo ban đầu. Tệp có thể đã bị thay đổi.',
         )
@@ -359,7 +347,6 @@ export class DocumentsService {
 
       // Write to storage vault
       await this.storage.putBuffer(asset.objectKey, buffer)
-      console.log(`[DocumentsService.uploadStream] Successfully wrote ${buffer.length} bytes to vault object: ${asset.objectKey}`)
       return { success: true, sha256: computedSha }
     })
   }
@@ -372,7 +359,7 @@ export class DocumentsService {
     _body?: CompleteUploadDto,
     clientIp?: string,
   ): Promise<DocumentDetailDto> {
-    return this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+    const result = await this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
       const docVersion = await tx.documentVersion.findUnique({
         where: {
           documentId_versionNumber: { documentId, versionNumber },
@@ -388,10 +375,11 @@ export class DocumentsService {
       }
 
       const asset = docVersion.fileAsset
-      if (asset.consumedAt && docVersion.status === DocumentVersionStatus.READY) {
-        // Idempotent return
-        return this.getDocumentDetail(userId, slug, documentId)
+      if (!uploadRoles.has(role) || asset.createdByUserId !== userId) {
+        throw new ForbiddenException('Bạn không có quyền hoàn tất lần tải lên này.')
       }
+      if (asset.consumedAt) return this.readDocumentDetail(tx, organizationId, role, documentId)
+      if (asset.expiresAt < new Date()) throw new BadRequestException('Yêu cầu tải lên đã hết hạn.')
 
       // Check if file exists in storage
       const exists = await this.storage.exists(asset.objectKey)
@@ -402,10 +390,11 @@ export class DocumentsService {
       }
 
       // Mark upload token consumed
-      await tx.fileAsset.update({
-        where: { id: asset.id },
+      const consumed = await tx.fileAsset.updateMany({
+        where: { id: asset.id, consumedAt: null },
         data: { consumedAt: new Date(), scanStatus: FileScanStatus.SCANNING },
       })
+      if (!consumed.count) return this.readDocumentDetail(tx, organizationId, role, documentId)
 
       // Security Inspection: Verify Magic Bytes
       const buffer = await this.storage.getBuffer(asset.objectKey)
@@ -437,6 +426,15 @@ export class DocumentsService {
         isQuarantined = true
         quarantineReason =
           'Phát hiện tệp thực thi Windows (chữ ký MZ) được đổi đuôi thành tài liệu.'
+      }
+
+      if (!isQuarantined) {
+        try {
+          isQuarantined = await scanUpload(buffer)
+          if (isQuarantined) quarantineReason = 'Bộ quét bảo mật phát hiện tệp không an toàn.'
+        } catch {
+          throw new ServiceUnavailableException('Bộ quét bảo mật tạm thời chưa sẵn sàng. Hãy thử hoàn tất lại sau.')
+        }
       }
 
       if (isQuarantined) {
@@ -533,8 +531,6 @@ export class DocumentsService {
           updatedAt: new Date(),
         }
 
-        this.invalidateOrgCache(organizationId)
-
         return {
           id: docVersion.document.id,
           organizationId: docVersion.document.organizationId,
@@ -565,9 +561,8 @@ export class DocumentsService {
           where: { id: asset.id },
           data: { scanStatus: FileScanStatus.CLEAN },
         })
-        await tx.documentVersion.update({
-          where: { id: docVersion.id },
-          data: { status: DocumentVersionStatus.READY },
+        await tx.documentParseJob.create({
+          data: { versionId: docVersion.id, organizationId },
         })
 
         await tx.tenderAuditLog.create({
@@ -576,7 +571,7 @@ export class DocumentsService {
             actorUserId: userId,
             actorRole: role,
             action: 'DOCUMENT_VERSION_CREATED',
-            summary: `Hoàn tất kiểm tra an toàn và tạo phiên bản ${docVersion.versionLabel} cho tài liệu "${docVersion.document.title}"`,
+            summary: `Đã kiểm tra định dạng và xếp hàng đọc phiên bản ${docVersion.versionLabel} cho tài liệu "${docVersion.document.title}"`,
             details: {
               documentId,
               versionNumber,
@@ -586,10 +581,11 @@ export class DocumentsService {
           },
         })
 
-        this.invalidateOrgCache(organizationId)
-        return this.getDocumentDetail(userId, slug, documentId)
+        return this.readDocumentDetail(tx, organizationId, role, documentId)
       }
     })
+    await this.invalidateOrgCache(result.organizationId)
+    return result
   }
 
   async listDocuments(
@@ -597,13 +593,7 @@ export class DocumentsService {
     slug: string,
     options?: { tenderId?: string; productId?: string },
   ): Promise<DocumentDetailDto[]> {
-    const cacheKey = `docs:${slug}:${userId}:${options?.tenderId || ''}:${options?.productId || ''}`
-    if (this.cache) {
-      const cached = await this.cache.get<DocumentDetailDto[]>(cacheKey)
-      if (cached) return cached
-    }
-
-    const finalDocs = await this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+    return this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
       const isViewer = role === 'VIEWER'
 
       const where: Prisma.DocumentWhereInput = { organizationId }
@@ -619,7 +609,7 @@ export class DocumentsService {
           tender: { select: { id: true, title: true, reference: true } },
           product: { select: { id: true, name: true, sku: true } },
           versions: {
-            include: { fileAsset: true },
+            include: { fileAsset: true, parseJob: { select: { status: true, errorCode: true } } },
             orderBy: { versionNumber: 'desc' },
           },
         },
@@ -648,6 +638,8 @@ export class DocumentsService {
             mimeType: v.fileAsset.mimeType,
             sha256: v.fileAsset.sha256,
             scanStatus: v.fileAsset.scanStatus,
+            parseStatus: v.parseJob?.status,
+            parseError: v.parseJob?.status === 'FAILED' ? v.parseJob.errorCode ?? undefined : undefined,
             quarantineReason: role === 'OWNER' ? v.fileAsset.quarantineReason : null,
             rightsConfirmed: v.rightsConfirmed,
             rightsConfirmedAt: v.rightsConfirmedAt,
@@ -680,11 +672,6 @@ export class DocumentsService {
 
       return mapped
     })
-
-    if (this.cache) {
-      await this.cache.set(cacheKey, finalDocs, 30)
-    }
-    return finalDocs
   }
 
   async getDocumentDetail(
@@ -692,70 +679,142 @@ export class DocumentsService {
     slug: string,
     documentId: string,
   ): Promise<DocumentDetailDto> {
-    return this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
-      const doc = await tx.document.findFirst({
-        where: { id: documentId, organizationId },
-        include: {
-          tender: { select: { id: true, title: true, reference: true } },
-          product: { select: { id: true, name: true, sku: true } },
-          versions: {
-            include: { fileAsset: true },
-            orderBy: { versionNumber: 'desc' },
-          },
+    return this.organizations.withWorkspace(userId, slug, (tx, organizationId, role) =>
+      this.readDocumentDetail(tx, organizationId, role, documentId))
+  }
+
+  private async readDocumentDetail(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    role: MembershipRole,
+    documentId: string,
+  ): Promise<DocumentDetailDto> {
+    const doc = await tx.document.findFirst({
+      where: { id: documentId, organizationId },
+      include: {
+        tender: { select: { id: true, title: true, reference: true } },
+        product: { select: { id: true, name: true, sku: true } },
+        versions: {
+          include: { fileAsset: true, parseJob: { select: { status: true, errorCode: true } } },
+          orderBy: { versionNumber: 'desc' },
         },
-      })
-      if (!doc) throw new NotFoundException('Không tìm thấy tài liệu.')
+      },
+    })
+    if (!doc) throw new NotFoundException('Không tìm thấy tài liệu.')
 
-      const isViewer = role === 'VIEWER'
-      if (isViewer && doc.classification === DataClassification.RESTRICTED) {
-        throw new ForbiddenException('Bạn không có quyền truy cập tài liệu tuyệt mật này.')
+    const isViewer = role === 'VIEWER'
+    if (isViewer && doc.classification === DataClassification.RESTRICTED) {
+      throw new ForbiddenException('Bạn không có quyền truy cập tài liệu tuyệt mật này.')
+    }
+
+    const visibleVersions = isViewer
+      ? doc.versions.filter(
+          (v) =>
+            v.fileAsset.scanStatus === FileScanStatus.CLEAN &&
+            v.status === DocumentVersionStatus.READY,
+        )
+      : doc.versions
+
+    const mappedVersions = visibleVersions.map((v) => ({
+      id: v.id,
+      versionNumber: v.versionNumber,
+      versionLabel: v.versionLabel,
+      status: v.status,
+      originalFilename: v.fileAsset.originalFilename,
+      sizeBytes: Number(v.fileAsset.sizeBytes),
+      mimeType: v.fileAsset.mimeType,
+      sha256: v.fileAsset.sha256,
+      scanStatus: v.fileAsset.scanStatus,
+      parseStatus: v.parseJob?.status,
+      parseError: v.parseJob?.status === 'FAILED' ? v.parseJob.errorCode ?? undefined : undefined,
+      quarantineReason: role === 'OWNER' ? v.fileAsset.quarantineReason : null,
+      rightsConfirmed: v.rightsConfirmed,
+      rightsConfirmedAt: v.rightsConfirmedAt,
+      acceptedPolicyVersion: v.acceptedTermsVersion,
+      notes: v.notes,
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+    }))
+
+    return {
+      id: doc.id,
+      organizationId: doc.organizationId,
+      title: doc.title,
+      documentType: doc.documentType,
+      classification: doc.classification,
+      description: doc.description,
+      tenderId: doc.tenderId,
+      productId: doc.productId,
+      tender: doc.tender ?? null,
+      product: doc.product ?? null,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+      versionCount: mappedVersions.length,
+      latestVersion: mappedVersions[0] ?? null,
+      versions: mappedVersions,
+    }
+  }
+
+  private async sourceVersion(
+    tx: Prisma.TransactionClient, organizationId: string, role: MembershipRole,
+    documentId: string, versionId: string,
+  ) {
+    const version = await tx.documentVersion.findFirst({
+      where: { id: versionId, organizationId, documentId },
+      include: { fileAsset: true, document: { select: { classification: true } } },
+    })
+    if (!version || (role === 'VIEWER' && version.document.classification === DataClassification.RESTRICTED)) {
+      throw new NotFoundException('Không tìm thấy phiên bản tài liệu.')
+    }
+    if (version.status !== 'READY' || version.fileAsset.scanStatus !== 'CLEAN') {
+      throw new ConflictException('Phiên bản tài liệu chưa sẵn sàng.')
+    }
+    return version
+  }
+
+  async sources(
+    userId: string, slug: string, documentId: string, versionId: string, after: number,
+    unit?: number,
+  ): Promise<DocumentSourcesDto> {
+    return this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+      await this.sourceVersion(tx, organizationId, role, documentId, versionId)
+      const job = await tx.documentParseJob.findUnique({ where: { versionId } })
+      if (job?.status !== 'READY' || !job.parserVersion) {
+        throw new ConflictException('Chưa có kết quả đọc nguồn cho phiên bản này.')
       }
-
-      const visibleVersions = isViewer
-        ? doc.versions.filter(
-            (v) =>
-              v.fileAsset.scanStatus === FileScanStatus.CLEAN &&
-              v.status === DocumentVersionStatus.READY,
-          )
-        : doc.versions
-
-      const mappedVersions = visibleVersions.map((v) => ({
-        id: v.id,
-        versionNumber: v.versionNumber,
-        versionLabel: v.versionLabel,
-        status: v.status,
-        originalFilename: v.fileAsset.originalFilename,
-        sizeBytes: Number(v.fileAsset.sizeBytes),
-        mimeType: v.fileAsset.mimeType,
-        sha256: v.fileAsset.sha256,
-        scanStatus: v.fileAsset.scanStatus,
-        quarantineReason: role === 'OWNER' ? v.fileAsset.quarantineReason : null,
-        rightsConfirmed: v.rightsConfirmed,
-        rightsConfirmedAt: v.rightsConfirmedAt,
-        acceptedPolicyVersion: v.acceptedTermsVersion,
-        notes: v.notes,
-        createdAt: v.createdAt,
-        updatedAt: v.updatedAt,
+      const units = job.units as ParseUnit[]
+      if (unit !== undefined && units.length > 0 && unit >= units.length) throw new NotFoundException('Vị trí nguồn không tồn tại.')
+      const blocks = await tx.documentParseChunk.findMany({
+        where: { versionId, ordinal: { gt: after }, unitIndex: unit },
+        select: { ordinal: true, unitIndex: true, text: true, locator: true },
+        orderBy: { ordinal: 'asc' },
+        take: 101,
+      })
+      const chunks = blocks.slice(0, 100).map(block => ({
+        ...block, locator: block.locator as Record<string, unknown>,
       }))
-
       return {
-        id: doc.id,
-        organizationId: doc.organizationId,
-        title: doc.title,
-        documentType: doc.documentType,
-        classification: doc.classification,
-        description: doc.description,
-        tenderId: doc.tenderId,
-        productId: doc.productId,
-        tender: doc.tender ?? null,
-        product: doc.product ?? null,
-        createdAt: doc.createdAt,
-        updatedAt: doc.updatedAt,
-        versionCount: mappedVersions.length,
-        latestVersion: mappedVersions[0] ?? null,
-        versions: mappedVersions,
+        versionId, parserVersion: job.parserVersion, flags: job.flags as string[], units, chunks,
+        nextAfter: blocks.length > 100 ? chunks[99].ordinal : null,
       }
     })
+  }
+
+  async sourcePage(userId: string, slug: string, documentId: string, versionId: string, page: number) {
+    const asset = await this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+      const version = await this.sourceVersion(tx, organizationId, role, documentId, versionId)
+      const job = await tx.documentParseJob.findUnique({ where: { versionId } })
+      if (version.fileAsset.mimeType !== 'application/pdf' || job?.status !== 'READY' ||
+        !Array.isArray(job.units) || page >= job.units.length) {
+        throw new NotFoundException('Trang PDF không tồn tại.')
+      }
+      return version.fileAsset
+    })
+    try {
+      return await renderDocumentPage(page, await this.storage.getVerifiedBuffer(asset))
+    } catch {
+      throw new ServiceUnavailableException('Chưa thể mở ảnh trang PDF. Vui lòng thử lại.')
+    }
   }
 
   async deleteDocument(
@@ -763,7 +822,7 @@ export class DocumentsService {
     slug: string,
     documentId: string,
   ): Promise<{ success: boolean }> {
-    return this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+    const deleted = await this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
       if (!uploadRoles.has(role)) {
         throw new ForbiddenException('Bạn không có quyền xóa tài liệu này.')
       }
@@ -775,13 +834,14 @@ export class DocumentsService {
 
       if (!doc) throw new NotFoundException('Không tìm thấy tài liệu cần xóa.')
 
-      for (const version of doc.versions) {
-        try {
-          await this.storage.deleteObject(version.fileAsset.objectKey)
-        } catch {}
+      try {
+        await tx.documentVersion.deleteMany({ where: { documentId } })
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+          throw new ConflictException('Tài liệu đang được tham chiếu bởi lần trích xuất, lần phân tích hoặc thông số catalog.')
+        }
+        throw error
       }
-
-      await tx.documentVersion.deleteMany({ where: { documentId } })
       await tx.document.delete({ where: { id: documentId } })
 
       // Clean up orphaned file assets
@@ -802,9 +862,11 @@ export class DocumentsService {
         },
       })
 
-      this.invalidateOrgCache(organizationId)
-      return { success: true }
+      return { organizationId, keys: doc.versions.map(version => version.fileAsset.objectKey) }
     })
+    await Promise.allSettled(deleted.keys.map(key => this.storage.deleteObject(key)))
+    await this.invalidateOrgCache(deleted.organizationId)
+    return { success: true }
   }
 
   async getDownloadLink(
@@ -829,8 +891,9 @@ export class DocumentsService {
         throw new BadRequestException('Tài liệu đang trong tiến trình kiểm tra an toàn.')
       }
 
-      if (role === 'VIEWER' && version.document.classification === DataClassification.RESTRICTED) {
-        throw new ForbiddenException('Bạn không có quyền tải tài liệu tuyệt mật này.')
+      if (role === 'VIEWER' && (version.document.classification === DataClassification.RESTRICTED ||
+        version.status !== DocumentVersionStatus.READY)) {
+        throw new ForbiddenException('Bạn không có quyền tải phiên bản tài liệu này.')
       }
 
       const downloadToken = crypto.randomBytes(32).toString('hex')
@@ -870,45 +933,37 @@ export class DocumentsService {
   }
 
   async getDownloadStream(
+    userId: string,
     slug: string,
     fileAssetId: string,
     token: string,
   ): Promise<{ buffer: Buffer; fileName: string; mimeType: string }> {
     const tokenHash = this.hashToken(token)
-
-    const asset = await this.database.db.fileAsset.findFirst({
-      where: {
+    const asset = await this.organizations.withWorkspace(userId, slug, async (tx, organizationId, role) => {
+      const where: Prisma.FileAssetWhereInput = {
         id: fileAssetId,
+        organizationId,
         uploadTokenHash: tokenHash,
-        organization: { slug },
-      },
+        expiresAt: { gt: new Date() },
+        consumedAt: { not: null },
+        scanStatus: FileScanStatus.CLEAN,
+      }
+      if (role === 'VIEWER') {
+        where.versions = { some: { status: 'READY', document: { classification: { not: 'RESTRICTED' } } } }
+      }
+      const file = await tx.fileAsset.findFirst({ where })
+      if (!file) throw new ForbiddenException('Liên kết tải tài liệu đã hết hạn hoặc không hợp lệ.')
+
+      // A conditional update makes redemption single-use even under concurrent requests.
+      const redeemed = await tx.fileAsset.updateMany({
+        where,
+        data: { expiresAt: new Date(0), uploadTokenHash: `consumed_${crypto.randomBytes(16).toString('hex')}` },
+      })
+      if (!redeemed.count) throw new ForbiddenException('Liên kết tải tài liệu đã được sử dụng.')
+      return file
     })
-
-    if (!asset) {
-      throw new ForbiddenException('Liên kết tải tài liệu không hợp lệ hoặc đã được sử dụng.')
-    }
-    if (new Date() > asset.expiresAt) {
-      throw new ForbiddenException('Liên kết tải tài liệu đã hết hạn (120 giây).')
-    }
-    if (asset.scanStatus !== FileScanStatus.CLEAN) {
-      throw new ForbiddenException('Tài liệu chưa được kiểm định an toàn hoặc đã bị cách ly.')
-    }
-
-    // Invalidate token (Single-use download)
-    await this.database.db.fileAsset.update({
-      where: { id: asset.id },
-      data: {
-        expiresAt: new Date(0),
-        uploadTokenHash: `consumed_${crypto.randomBytes(16).toString('hex')}`,
-      },
-    })
-
-    const buffer = await this.storage.getBuffer(asset.objectKey)
-    return {
-      buffer,
-      fileName: asset.originalFilename,
-      mimeType: asset.mimeType,
-    }
+    const buffer = await this.storage.getVerifiedBuffer(asset)
+    return { buffer, fileName: asset.originalFilename, mimeType: asset.mimeType }
   }
 
   async listSecurityIncidents(

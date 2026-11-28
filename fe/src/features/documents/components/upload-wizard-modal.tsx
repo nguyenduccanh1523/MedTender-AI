@@ -42,7 +42,7 @@ export function UploadWizardModal({
   const [isDragging, setIsDragging] = useState(false)
 
   const [title, setTitle] = useState('')
-  const [docType, setDocType] = useState<DocumentType>('TENDER_DOC')
+  const [docType, setDocType] = useState<DocumentType>(defaultProductId ? 'CATALOG_EVIDENCE' : 'TENDER_DOC')
   const [classification, setClassification] = useState<DataClassification>('INTERNAL')
   const [selectedTenderId, setSelectedTenderId] = useState<string>(defaultTenderId ?? '')
   const [selectedProductId, setSelectedProductId] = useState<string>(defaultProductId ?? '')
@@ -156,7 +156,7 @@ export function UploadWizardModal({
 
       // Step 4: Verify Magic Bytes and Scan Status
       setStep('SCANNING')
-      setStatusMessage('Đang xác minh cấu trúc tệp (Magic Bytes) và quét an toàn…')
+      setStatusMessage('Đang kiểm tra định dạng và xếp hàng đọc tài liệu…')
       const completed = await completeDocumentUpload(slug, intent.documentId, intent.versionNumber)
 
       const isQuarantined =
@@ -179,7 +179,7 @@ export function UploadWizardModal({
       }
 
       setStep('DONE')
-      setStatusMessage('Hoàn tất kiểm tra bảo mật!')
+      setStatusMessage('Đã tải tệp lên và xếp hàng đọc nội dung.')
       onSuccess(completed)
     } catch (err: unknown) {
       setStep('ERROR')

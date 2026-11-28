@@ -126,6 +126,7 @@ describe('Step 05 — Secure Document Upload, Policies & Malware Quarantine', ()
         update: jest.fn().mockResolvedValue({}),
       },
       fileAsset: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         update: jest.fn().mockResolvedValue({}),
       },
       securityIncident: {
@@ -143,7 +144,7 @@ describe('Step 05 — Secure Document Upload, Policies & Malware Quarantine', ()
       withWorkspace: jest.fn().mockImplementation((_u, _s, fn) => fn(mockTx, 'org-a', 'OWNER')),
     }
 
-    const docService = new DocumentsService({} as never, mockOrgs as never, mockStorage as never, {} as never)
+    const docService = new DocumentsService(mockOrgs as never, mockStorage as never, {} as never)
 
     // Test case 1: Disguised EXE disguised as PDF (Magic Bytes MZ)
     const fakePdfBuffer = Buffer.from('MZ\x90\x00\x03\x00\x00\x00malicious-payload')
@@ -165,6 +166,8 @@ describe('Step 05 — Secure Document Upload, Policies & Malware Quarantine', ()
         objectKey: 'vault/fake.pdf',
         sizeBytes: BigInt(fakePdfBuffer.length),
         consumedAt: null,
+        createdByUserId: 'u-1',
+        expiresAt: new Date(Date.now() + 60_000),
       },
     })
 

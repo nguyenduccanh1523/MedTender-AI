@@ -98,6 +98,15 @@ enum DocumentVersionStatus {
   @@map("document_version_status")
 }
 
+enum DocumentParseStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("document_parse_status")
+}
+
 enum DataClassification {
   INTERNAL
   CONFIDENTIAL
@@ -131,6 +140,10 @@ model User {
   securityIncidentsUploaded SecurityIncident[] @relation("IncidentUploader")
   securityIncidentsResolved SecurityIncident[] @relation("IncidentResolver")
   securityIncidentsPurged SecurityIncident[] @relation("IncidentPurger")
+  analysisRuns AnalysisRun[]
+  analysisRequestKeys AnalysisRequestKey[]
+  analysisReviewEvents AnalysisReviewEvent[]
+  reportExports ReportExport[]
 
   @@map("users")
 }
@@ -185,9 +198,12 @@ model TenderLot {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   tender Tender @relation(fields: [tenderId, organizationId], references: [id, organizationId], onDelete: Cascade)
   items TenderItem[]
+  extractionRuns ExtractionRun[]
+  analysisRuns AnalysisRun[]
 
   @@unique([tenderId, code])
   @@unique([id, organizationId])
+  @@unique([id, organizationId, tenderId])
   @@index([organizationId, tenderId])
   @@map("tender_lots")
 }
@@ -204,7 +220,11 @@ model TenderItem {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   lot TenderLot @relation(fields: [lotId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
+  requirements Requirement[]
+  analysisCandidates AnalysisCandidate[]
+
   @@unique([lotId, itemNo])
+  @@unique([id, organizationId, lotId])
   @@index([organizationId, lotId])
   @@map("tender_items")
 }
@@ -269,6 +289,7 @@ model ProductVersion {
   createdBy         User                   @relation("ProductVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   publishedBy       User?                  @relation("ProductVersionPublisher", fields: [publishedByUserId], references: [id], onDelete: SetNull)
   specifications    ProductSpecification[]
+  analysisCandidates AnalysisCandidate[]
 
   @@unique([id, organizationId])
   @@unique([productId, versionNumber])
@@ -369,6 +390,8 @@ model DocumentVersion {
   fileAsset               FileAsset             @relation(fields: [fileAssetId, organizationId], references: [id, organizationId], onDelete: Restrict)
   createdBy               User                  @relation("DocumentVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   specifications          ProductSpecification[]
+  parseJob                DocumentParseJob?
+  analysisInputs          AnalysisInputDocument[]
 
   @@unique([id, organizationId])
   @@unique([documentId, versionNumber])
@@ -507,4 +530,314 @@ model OrganizationInvitation {
 
   @@index([organizationId, createdAt])
   @@map("organization_invitations")
+}
+
+model DocumentParseJob {
+  versionId      String              @id @map("version_id") @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  status         DocumentParseStatus @default(QUEUED)
+  attempts       Int                 @default(0)
+  availableAt    DateTime            @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseToken     String?             @map("lease_token") @db.Uuid
+  leasedUntil    DateTime?           @map("leased_until") @db.Timestamptz(6)
+  errorCode      String?             @map("error_code")
+  parserVersion  Int?                @map("parser_version")
+  units          Json?
+  flags          Json?
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version        DocumentVersion     @relation(fields: [versionId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  chunks         DocumentParseChunk[]
+  extractionRuns ExtractionRun[]
+
+  @@unique([versionId, organizationId])
+  @@index([status, availableAt, leasedUntil], map: "document_parse_jobs_queue_idx")
+  @@map("document_parse_jobs")
+}
+
+model DocumentParseChunk {
+  versionId      String           @map("version_id") @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  ordinal        Int
+  unitIndex      Int              @map("unit_index")
+  text           String
+  locator        Json
+  job            DocumentParseJob @relation(fields: [versionId, organizationId], references: [versionId, organizationId], onDelete: Cascade)
+
+  sources        RequirementSource[]
+
+  @@id([versionId, ordinal])
+  @@unique([versionId, ordinal, organizationId])
+  @@map("document_parse_chunks")
+}
+
+model ExtractionRun {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  tenderId        String   @map("tender_id") @db.Uuid
+  lotId           String   @map("lot_id") @db.Uuid
+  versionId       String   @map("version_id") @db.Uuid
+  fingerprint     String
+  input           Json
+  status          String   @default("QUEUED")
+  attempts        Int      @default(0)
+  availableAt     DateTime @default(now()) @map("available_at") @db.Timestamptz(6)
+  leasedUntil     DateTime? @map("leased_until") @db.Timestamptz(6)
+  leaseToken      String?  @map("lease_token") @db.Uuid
+  errorCode       String?  @map("error_code")
+  flags           String[] @default([])
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lot             TenderLot @relation(fields: [lotId, organizationId, tenderId], references: [id, organizationId, tenderId], onDelete: Restrict)
+  parseJob        DocumentParseJob @relation(fields: [versionId, organizationId], references: [versionId, organizationId], onDelete: Restrict)
+  requirements    Requirement[]
+  sources         RequirementSource[]
+  analysisRuns    AnalysisRun[]
+
+  @@unique([organizationId, fingerprint])
+  @@unique([id, organizationId, lotId])
+  @@unique([id, organizationId, versionId])
+  @@index([status, availableAt, leasedUntil], map: "extraction_runs_queue_idx")
+  @@index([organizationId, tenderId, lotId, createdAt(sort: Desc)], map: "extraction_runs_lot_idx")
+  @@map("extraction_runs")
+}
+
+model Requirement {
+  id              String @id @default(uuid()) @db.Uuid
+  organizationId  String @map("organization_id") @db.Uuid
+  extractionRunId String @map("extraction_run_id") @db.Uuid
+  lotId           String @map("lot_id") @db.Uuid
+  tenderItemId    String? @map("tender_item_id") @db.Uuid
+  requirementNo   Int @map("requirement_no")
+  scope           String
+  rawText         String @map("raw_text")
+  rule            Json
+  run             ExtractionRun @relation(fields: [extractionRunId, organizationId, lotId], references: [id, organizationId, lotId], onDelete: Cascade)
+  item            TenderItem? @relation(fields: [tenderItemId, organizationId, lotId], references: [id, organizationId, lotId], onDelete: Restrict)
+  sources         RequirementSource[]
+  corrections     RequirementCorrection[]
+  matches         AnalysisMatch[]
+
+  @@unique([extractionRunId, requirementNo])
+  @@unique([id, organizationId])
+  @@unique([id, organizationId, extractionRunId])
+  @@map("requirements")
+}
+
+model RequirementSource {
+  requirementId   String @map("requirement_id") @db.Uuid
+  organizationId  String @map("organization_id") @db.Uuid
+  extractionRunId String @map("extraction_run_id") @db.Uuid
+  versionId       String @map("version_id") @db.Uuid
+  ordinal         Int
+  requirement     Requirement @relation(fields: [requirementId, organizationId, extractionRunId], references: [id, organizationId, extractionRunId], onDelete: Cascade)
+  run             ExtractionRun @relation(fields: [extractionRunId, organizationId, versionId], references: [id, organizationId, versionId], onDelete: Cascade)
+  chunk           DocumentParseChunk @relation(fields: [versionId, ordinal, organizationId], references: [versionId, ordinal, organizationId], onDelete: Restrict)
+
+  @@id([requirementId, versionId, ordinal])
+  @@map("requirement_sources")
+}
+
+model RequirementCorrection {
+  id              String @id @default(uuid()) @db.Uuid
+  organizationId  String @map("organization_id") @db.Uuid
+  requirementId   String @map("requirement_id") @db.Uuid
+  revision        Int
+  rule            Json
+  reason          String
+  actorUserId     String @map("actor_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  requirement     Requirement @relation(fields: [requirementId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@unique([requirementId, revision])
+  @@map("requirement_corrections")
+}
+
+model AnalysisRun {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  tenderId        String   @map("tender_id") @db.Uuid
+  lotId           String   @map("lot_id") @db.Uuid
+  extractionRunId String   @map("extraction_run_id") @db.Uuid
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  parentRunId     String? @map("parent_run_id") @db.Uuid
+  snapshot        Json
+  snapshotHash    String   @map("snapshot_hash")
+  pairCount       Int      @map("pair_count")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  lot             TenderLot @relation(fields: [lotId, organizationId, tenderId], references: [id, organizationId, tenderId], onDelete: NoAction)
+  extraction      ExtractionRun @relation(fields: [extractionRunId, organizationId, lotId], references: [id, organizationId, lotId], onDelete: NoAction)
+  creator         User @relation(fields: [createdByUserId], references: [id], onDelete: NoAction)
+  inputDocuments  AnalysisInputDocument[]
+  candidates      AnalysisCandidate[]
+  job             AnalysisJob?
+  requestKeys     AnalysisRequestKey[]
+  matches         AnalysisMatch[]
+  parentRun       AnalysisRun? @relation("AnalysisRevisions", fields: [parentRunId, organizationId, lotId], references: [id, organizationId, lotId], onDelete: NoAction, onUpdate: NoAction)
+  revisions       AnalysisRun[] @relation("AnalysisRevisions")
+  reviewEvents    AnalysisReviewEvent[]
+  reportExports   ReportExport[]
+
+  @@unique([id, organizationId])
+  @@unique([id, organizationId, lotId])
+  @@unique([id, organizationId, extractionRunId], map: "analysis_runs_id_org_extraction_key")
+  @@index([organizationId, tenderId, createdAt(sort: Desc)], map: "analysis_runs_org_tender_idx")
+  @@index([organizationId, createdAt(sort: Desc)], map: "analysis_runs_org_recent_idx")
+  @@map("analysis_runs")
+}
+
+model AnalysisInputDocument {
+  runId          String @map("run_id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  versionId      String @map("version_id") @db.Uuid
+  run            AnalysisRun @relation(fields: [runId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  version        DocumentVersion @relation(fields: [versionId, organizationId], references: [id, organizationId], onDelete: NoAction)
+
+  @@id([runId, versionId])
+  @@map("analysis_input_documents")
+}
+
+model AnalysisCandidate {
+  runId            String @map("run_id") @db.Uuid
+  organizationId   String @map("organization_id") @db.Uuid
+  lotId            String @map("lot_id") @db.Uuid
+  itemId           String @map("item_id") @db.Uuid
+  productVersionId String @map("product_version_id") @db.Uuid
+  run              AnalysisRun @relation(fields: [runId, organizationId, lotId], references: [id, organizationId, lotId], onDelete: NoAction)
+  item             TenderItem @relation(fields: [itemId, organizationId, lotId], references: [id, organizationId, lotId], onDelete: NoAction)
+  productVersion   ProductVersion @relation(fields: [productVersionId, organizationId], references: [id, organizationId], onDelete: NoAction)
+
+  matches          AnalysisMatch[]
+
+  @@id([runId, itemId, productVersionId])
+  @@unique([runId, itemId, productVersionId, organizationId], map: "analysis_candidates_run_item_product_org_key")
+  @@map("analysis_candidates")
+}
+
+model AnalysisJob {
+  id                String    @id @default(uuid()) @db.Uuid
+  runId             String    @unique @map("run_id") @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  status            String    @default("QUEUED")
+  stage             String    @default("QUEUED")
+  attempts          Int       @default(0)
+  leaseToken        String?   @map("lease_token") @db.Uuid
+  leasedUntil       DateTime? @map("leased_until") @db.Timestamptz(6)
+  availableAt       DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  cancelRequestedAt DateTime? @map("cancel_requested_at") @db.Timestamptz(6)
+  manifest          Json?
+  completedPairs    Int      @default(0) @map("completed_pairs")
+  reviewRevision    Int      @default(0) @map("review_revision")
+  matchingSummary   Json?    @map("matching_summary")
+  errorCode         String? @map("error_code")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  run               AnalysisRun @relation(fields: [runId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  outbox            AnalysisOutbox?
+
+  @@unique([id, organizationId])
+  @@unique([runId, organizationId])
+  @@index([organizationId, status, updatedAt(sort: Desc)], map: "analysis_jobs_org_status_idx")
+  @@map("analysis_jobs")
+}
+
+model AnalysisRequestKey {
+  organizationId String @map("organization_id") @db.Uuid
+  actorUserId    String @map("actor_user_id") @db.Uuid
+  requestKey     String @map("request_key")
+  requestHash    String @map("request_hash")
+  runId          String @map("run_id") @db.Uuid
+  actor          User @relation(fields: [actorUserId], references: [id], onDelete: NoAction)
+  run            AnalysisRun @relation(fields: [runId, organizationId], references: [id, organizationId], onDelete: NoAction)
+
+  @@id([organizationId, actorUserId, requestKey])
+  @@map("analysis_request_keys")
+}
+
+model AnalysisOutbox {
+  jobId          String @id @map("job_id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  availableAt    DateTime @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseToken     String? @map("lease_token") @db.Uuid
+  leasedUntil    DateTime? @map("leased_until") @db.Timestamptz(6)
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(6)
+  job            AnalysisJob @relation(fields: [jobId, organizationId], references: [id, organizationId], onDelete: NoAction)
+
+  @@unique([jobId, organizationId])
+  @@index([availableAt], map: "analysis_outbox_available_idx")
+  @@map("analysis_outbox")
+}
+
+model AnalysisMatch {
+  runId            String @map("run_id") @db.Uuid
+  organizationId   String @map("organization_id") @db.Uuid
+  extractionRunId  String @map("extraction_run_id") @db.Uuid
+  itemId           String @map("item_id") @db.Uuid
+  productVersionId String @map("product_version_id") @db.Uuid
+  requirementId    String @map("requirement_id") @db.Uuid
+  position         Int
+  status           String
+  payload          Json
+  run              AnalysisRun @relation(fields: [runId, organizationId, extractionRunId], references: [id, organizationId, extractionRunId], onDelete: NoAction)
+  candidate        AnalysisCandidate @relation(fields: [runId, itemId, productVersionId, organizationId], references: [runId, itemId, productVersionId, organizationId], onDelete: NoAction)
+  requirement      Requirement @relation(fields: [requirementId, organizationId, extractionRunId], references: [id, organizationId, extractionRunId], onDelete: NoAction)
+
+  reviewEvents     AnalysisReviewEvent[]
+
+  @@id([runId, itemId, productVersionId, requirementId])
+  @@unique([runId, position], map: "analysis_matches_run_position_key")
+  @@index([runId, status, position], map: "analysis_matches_run_status_position_idx")
+  @@index([runId, itemId, position], map: "analysis_matches_run_item_position_idx")
+  @@map("analysis_matches")
+}
+
+model AnalysisReviewEvent {
+  id              String    @id @db.Uuid
+  runId           String    @map("run_id") @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  revision        Int
+  action          String
+  actorUserId     String    @map("actor_user_id") @db.Uuid
+  actorName       String    @map("actor_name")
+  actorRole       String    @map("actor_role")
+  reason          String
+  position        Int?
+  overrideStatus  String?   @map("override_status")
+  evidence        Json?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  run             AnalysisRun @relation(fields: [runId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  actor           User @relation(fields: [actorUserId], references: [id], onDelete: NoAction)
+  match           AnalysisMatch? @relation(fields: [runId, position], references: [runId, position], onDelete: NoAction)
+
+  @@unique([runId, revision], map: "analysis_review_events_run_revision_key")
+  @@map("analysis_review_events")
+}
+
+model ReportExport {
+  id                  String    @id @db.Uuid
+  runId               String    @map("run_id") @db.Uuid
+  organizationId      String    @map("organization_id") @db.Uuid
+  requestedByUserId   String    @map("requested_by_user_id") @db.Uuid
+  format              String
+  kind                String
+  status              String    @default("QUEUED")
+  reviewRevision      Int       @map("review_revision")
+  snapshot            Json
+  objectKey           String?   @map("object_key")
+  sha256              String?
+  sizeBytes           BigInt?   @map("size_bytes")
+  attempts            Int       @default(0)
+  errorCode           String?   @map("error_code")
+  availableAt         DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseToken          String?   @map("lease_token") @db.Uuid
+  leasedUntil         DateTime? @map("leased_until") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  run                 AnalysisRun @relation(fields: [runId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  requester           User @relation(fields: [requestedByUserId], references: [id], onDelete: NoAction)
+
+  @@unique([runId, requestedByUserId, format, kind, reviewRevision], map: "report_exports_request_key")
+  @@index([status, availableAt, leasedUntil], map: "report_exports_queue_idx")
+  @@index([runId, createdAt(sort: Desc)], map: "report_exports_run_idx")
+  @@map("report_exports")
 }

@@ -1,0 +1,18 @@
+[
+  {"name":"cm-to-mm","actual":["2.5","cm"],"expected":["20","mm"],"status":"PASS","reason":"RULE_MET","comparison":"25 ≥ 20 mm"},
+  {"name":"measured-below-threshold","actual":["12","mm"],"expected":["20","mm"],"status":"FAIL","reason":"RULE_NOT_MET","comparison":"12 ≥ 20 mm"},
+  {"name":"equals-threshold","actual":["20","mm"],"expected":["20","mm"],"status":"PASS","reason":"RULE_MET","comparison":"20 ≥ 20 mm"},
+  {"name":"no-source","actual":["35","mm"],"expected":["20","mm"],"state":"UNAVAILABLE","status":"UNKNOWN","reason":"NO_EVIDENCE"},
+  {"name":"wrong-model","actual":["35","mm"],"expected":["20","mm"],"state":"WRONG_SCOPE","status":"UNKNOWN","reason":"WRONG_SCOPE"},
+  {"name":"made-up-quote","actual":["35","mm"],"expected":["20","mm"],"state":"INVALID_QUOTE","status":"UNKNOWN","reason":"QUOTE_UNVERIFIED"},
+  {"name":"incompatible-unit","actual":["35","mL"],"expected":["20","mm"],"status":"UNKNOWN","reason":"UNIT_MISMATCH"},
+  {"name":"conflicting-catalogs","actual":["35","mm"],"extra":["36","mm"],"expected":["20","mm"],"status":"NEEDS_REVIEW","reason":"CONFLICTING_EVIDENCE"},
+  {"name":"low-ocr","actual":["30","mm"],"expected":["20","mm"],"state":"LOW_OCR","status":"NEEDS_REVIEW","reason":"LOW_OCR"},
+  {"name":"unknown-requirement-source","actual":["30","mm"],"expected":["20","mm"],"grounded":false,"status":"UNKNOWN","reason":"REQUIREMENT_UNVERIFIED"},
+  {"name":"pinpoint-range","operator":"RANGE","actual":["16","mm"],"expected":["10..20","mm"],"status":"PASS","reason":"RULE_MET"},
+  {"name":"unverified-certificate","actual":["35","mm"],"expected":["20","mm"],"state":"UNSUPPORTED_TYPE","status":"NEEDS_REVIEW","reason":"MANUAL_SOURCE_TYPE"},
+  {"name":"ambiguous-separator","actual":["1.000","mm"],"expected":["20","mm"],"status":"UNKNOWN","reason":"UNIT_MISMATCH"},
+  {"name":"qualified-rule","actual":["35","mm"],"expected":["20","mm"],"qualifiers":"khi pin đang sạc","status":"NEEDS_REVIEW","reason":"MANUAL_RULE"},
+  {"name":"required-option-present","key":"Giao diện","operator":"CONTAINS","actual":["USB-C|HDMI",""],"expected":["HDMI",""],"status":"PASS","reason":"RULE_MET"},
+  {"name":"required-option-missing","key":"Giao diện","operator":"CONTAINS","actual":["USB-C",""],"expected":["HDMI",""],"status":"UNKNOWN","reason":"NO_EVIDENCE"}
+]

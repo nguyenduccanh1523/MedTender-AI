@@ -21,6 +21,7 @@ export class UpdateProductSpecDto {
   @ApiProperty({ type: String, required: false, nullable: true }) unit?: string | null
   @ApiProperty({ required: false }) sourceLabel?: string
   @ApiProperty({ type: String, required: false, nullable: true }) sourceQuote?: string | null
+  @ApiProperty({ type: String, required: false, nullable: true }) documentVersionId?: string | null
 }
 
 export class CreateProductDto {
@@ -137,21 +138,22 @@ const optionalText = (value: unknown, label: string, max = 200) => {
   return trimmed || null
 }
 
-export function specInput(body?: Partial<CreateProductSpecDto>) {
-  const docVersionId =
-    body?.documentVersionId === undefined || body.documentVersionId === null || body.documentVersionId === ''
-      ? null
-      : String(body.documentVersionId).trim()
-  if (docVersionId && !UUID_PATTERN.test(docVersionId)) {
+function sourceVersionId(value: unknown) {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string' || !UUID_PATTERN.test(value.trim())) {
     throw new BadRequestException('Mã phiên bản tài liệu không hợp lệ.')
   }
+  return value.trim()
+}
+
+export function specInput(body?: Partial<CreateProductSpecDto>) {
   return {
     specKey: requiredText(body?.specKey, 'Tên thông số', 120),
     specValue: requiredText(body?.specValue, 'Giá trị thông số', 1000),
     unit: optionalText(body?.unit, 'Đơn vị thông số', 50),
     sourceLabel: requiredText(body?.sourceLabel, 'Nguồn thông số', 200),
     sourceQuote: optionalText(body?.sourceQuote, 'Trích dẫn nguồn', 2000),
-    documentVersionId: docVersionId,
+    documentVersionId: sourceVersionId(body?.documentVersionId),
   }
 }
 
@@ -162,12 +164,14 @@ export function specPatchInput(body?: Partial<UpdateProductSpecDto>) {
     unit?: string | null
     sourceLabel?: string
     sourceQuote?: string | null
+    documentVersionId?: string | null
   } = {}
   if (body?.specKey !== undefined) patch.specKey = requiredText(body.specKey, 'Tên thông số', 120)
   if (body?.specValue !== undefined) patch.specValue = requiredText(body.specValue, 'Giá trị thông số', 1000)
   if (body?.unit !== undefined) patch.unit = optionalText(body.unit, 'Đơn vị thông số', 50)
   if (body?.sourceLabel !== undefined) patch.sourceLabel = requiredText(body.sourceLabel, 'Nguồn thông số', 200)
   if (body?.sourceQuote !== undefined) patch.sourceQuote = optionalText(body.sourceQuote, 'Trích dẫn nguồn', 2000)
+  if (body?.documentVersionId !== undefined) patch.documentVersionId = sourceVersionId(body.documentVersionId)
   if (Object.keys(patch).length === 0) throw new BadRequestException('Không có thông tin cập nhật thông số.')
   return patch
 }
@@ -253,6 +257,7 @@ export function computeVersionFingerprint(
     unit?: string | null
     sourceLabel: string
     sourceQuote?: string | null
+    documentVersionId?: string | null
   }>,
 ): string {
   const normalizedSpecs = [...specs]
@@ -263,6 +268,7 @@ export function computeVersionFingerprint(
         (spec.unit ?? '').trim().toLowerCase(),
         spec.sourceLabel.trim(),
         (spec.sourceQuote ?? '').trim(),
+        ...(spec.documentVersionId ? [spec.documentVersionId] : []),
       ].join('|'),
     )
     .sort()

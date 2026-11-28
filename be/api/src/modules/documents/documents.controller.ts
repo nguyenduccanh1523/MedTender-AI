@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -26,6 +27,7 @@ import {
   AcceptPolicyConsentDto,
   CompleteUploadDto,
   DocumentDetailDto,
+  DocumentSourcesDto,
   DownloadLinkResponseDto,
   PolicyConsentStatusDto,
   RequestUploadIntentDto,
@@ -168,6 +170,50 @@ export class DocumentsController {
     return this.documents.getDocumentDetail(req.identity.id, slug, documentId)
   }
 
+  @Get(':documentId/versions/:versionId/sources')
+  @ApiCookieAuth(accessCookie)
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: DocumentSourcesDto })
+  sources(
+    @Req() req: IdentityRequest,
+    @Param('slug') slug: string,
+    @Param('documentId', new ParseUUIDPipe()) documentId: string,
+    @Param('versionId', new ParseUUIDPipe()) versionId: string,
+    @Query('after') after?: string,
+    @Query('unit') unit?: string,
+  ) {
+    const cursor = after === undefined ? -1 : this.sourceIndex(after, 50_000)
+    const unitIndex = unit === undefined ? undefined : this.sourceIndex(unit, 200)
+    return this.documents.sources(req.identity.id, slug, documentId, versionId, cursor, unitIndex)
+  }
+
+  @Get(':documentId/versions/:versionId/pdf-pages/:pageIndex')
+  @ApiCookieAuth(accessCookie)
+  @UseGuards(SessionGuard)
+  async sourcePage(
+    @Req() req: IdentityRequest,
+    @Param('slug') slug: string,
+    @Param('documentId', new ParseUUIDPipe()) documentId: string,
+    @Param('versionId', new ParseUUIDPipe()) versionId: string,
+    @Param('pageIndex') rawIndex: string,
+    @Res() res: ServerResponse,
+  ) {
+    const page = this.sourceIndex(rawIndex, 200)
+    const png = await this.documents.sourcePage(req.identity.id, slug, documentId, versionId, page)
+    res.setHeader('Content-Type', 'image/png')
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.end(png)
+  }
+
+  private sourceIndex(value: string, limit: number) {
+    if (!/^[0-9]{1,5}$/.test(value) || Number(value) >= limit) {
+      throw new BadRequestException('Vị trí nguồn không hợp lệ.')
+    }
+    return Number(value)
+  }
+
   @Delete(':documentId')
   @ApiCookieAuth(accessCookie)
   @UseGuards(SessionGuard, WebMutationGuard)
@@ -194,18 +240,24 @@ export class DocumentsController {
 
   // Stream raw bytes download
   @Get('download-stream/:fileAssetId')
+  @ApiCookieAuth(accessCookie)
+  @UseGuards(SessionGuard)
   async downloadStream(
+    @Req() req: IdentityRequest,
     @Param('slug') slug: string,
     @Param('fileAssetId', new ParseUUIDPipe()) fileAssetId: string,
     @Query('token') token: string,
     @Res() res: ServerResponse,
   ) {
     const { buffer, fileName, mimeType } = await this.documents.getDownloadStream(
+      req.identity.id,
       slug,
       fileAssetId,
       token ?? '',
     )
     res.setHeader('Content-Type', mimeType)
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`)
     res.setHeader('Content-Length', String(buffer.length))
     res.statusCode = 200

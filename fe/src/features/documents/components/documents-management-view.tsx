@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { EvidenceViewer } from '../../evidence-viewer/evidence-viewer'
 import { ApiError } from '../../../lib/api/client'
 import {
   loadResource,
@@ -35,6 +36,19 @@ const docTypeShortBadges: Record<string, string> = {
   OTHER: 'TÀI LIỆU',
 }
 
+const parseErrors: Record<string, string> = {
+  PASSWORD_PROTECTED: 'Tệp được bảo vệ bằng mật khẩu.',
+  INVALID_DOCUMENT: 'Tệp hỏng hoặc không đọc được.',
+  FORMAT_MISMATCH: 'Nội dung tệp không khớp định dạng đã khai báo.',
+  PAGE_LIMIT: 'PDF vượt quá 200 trang.',
+  SHEET_LIMIT: 'Excel vượt giới hạn sheet, dòng hoặc ô.',
+  OCR_UNAVAILABLE: 'Máy xử lý thiếu Tesseract hoặc bộ ngôn ngữ OCR.',
+  PARSER_UNAVAILABLE: 'Dịch vụ đọc tài liệu chưa sẵn sàng.',
+  SOURCE_CHANGED: 'Tệp gốc không còn khớp mã SHA-256.',
+  ARCHIVE_LIMIT: 'Tệp Office vượt giới hạn giải nén.',
+  PROCESSING_LIMIT: 'Tệp vượt giới hạn thời gian hoặc tài nguyên xử lý.',
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -56,6 +70,7 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(cachedDocs === undefined)
   const [error, setError] = useState<string | null>(null)
   const [docToDelete, setDocToDelete] = useState<DocumentDetail | null>(null)
+  const [sourceDocument, setSourceDocument] = useState<DocumentDetail | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -121,6 +136,29 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
       active = false
     }
   }, [slug, docsCacheKey, consentCacheKey])
+
+  const pendingParse = documents.some(doc => doc.versions.some(version =>
+    version.parseStatus === 'QUEUED' || version.parseStatus === 'PROCESSING'))
+  useEffect(() => {
+    if (!pendingParse) return
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const updated = await listDocuments(slug)
+        if (!stopped) {
+          writeResource(docsCacheKey, updated)
+          setDocuments(updated)
+        }
+      } catch {
+        // Keep the last successful list visible while the worker progresses.
+      } finally {
+        if (!stopped) timer = setTimeout(poll, 5_000)
+      }
+    }
+    timer = setTimeout(poll, 5_000)
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [docsCacheKey, pendingParse, slug])
 
   function handleOpenUpload() {
     if (consentStatus && !consentStatus.hasConsented) {
@@ -201,7 +239,7 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
       <div className="tender-list-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-            <p className="eyebrow" style={{ margin: 0 }}>KHO LƯU TRỮ AN TOÀN · BƯỚC 05</p>
+            <p className="eyebrow" style={{ margin: 0 }}>KHO TÀI LIỆU</p>
             {consentStatus?.hasConsented && (
               <span
                 style={{
@@ -237,7 +275,7 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
           </div>
           <h2 style={{ marginTop: '0.35rem' }}>Tài liệu & Bằng chứng nguồn ({documents.length})</h2>
           <p className="tender-list-lead">
-            Lưu trữ tệp gốc E-HSMT, Brochure kỹ thuật và Giấy phép CFS có xác minh SHA-256, cách ly mã độc và cấp link 1 lần.
+            Quản lý phiên bản và đối chiếu nội dung đã đọc với vị trí trong tệp gốc.
           </p>
         </div>
 
@@ -450,6 +488,7 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
           {filteredDocuments.map((doc) => {
             const latest = doc.latestVersion
             const isClean = latest?.scanStatus === 'CLEAN'
+            const parseStatus = latest?.parseStatus
             const isQuarantined = latest?.scanStatus === 'QUARANTINED'
 
             const mime = latest?.mimeType?.toLowerCase() ?? ''
@@ -469,7 +508,7 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
                     <span>{fileTypeBadge}</span>
                     <span
                       className={`doc-vault-pip ${isClean ? 'is-clean' : isQuarantined ? 'is-quarantined' : 'is-pending'}`}
-                      title={isClean ? 'Tệp sạch đã xác minh' : isQuarantined ? 'Đã cách ly mã độc' : 'Chưa hoàn tất'}
+                      title={isClean ? 'Định dạng đã xác minh' : isQuarantined ? 'Tệp đã bị cách ly' : 'Chưa hoàn tất'}
                     />
                   </div>
 
@@ -504,11 +543,11 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
                       {/* Security Status Pill */}
                       {isClean ? (
                         <span className="doc-status-pill is-clean">
-                          ✓ SHA-256 Hợp lệ · Sạch
+                          {parseStatus === 'QUEUED' ? 'Chờ đọc nội dung' : parseStatus === 'PROCESSING' ? 'Đang đọc nội dung' : parseStatus === 'FAILED' ? 'Không đọc được nội dung' : parseStatus === 'READY' ? 'Đã đọc nội dung' : 'Định dạng hợp lệ'}
                         </span>
                       ) : isQuarantined ? (
                         <span className="doc-status-pill is-quarantined">
-                          ⚠ Đã cách ly mã độc
+                          ⚠ Tệp đã bị cách ly
                         </span>
                       ) : (
                         <span className="doc-status-pill is-pending">
@@ -545,13 +584,21 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
                           SHA: {latest.sha256.slice(0, 12)}…{latest.sha256.slice(-6)}
                         </span>
                         <span>Phiên bản: {latest.versionLabel}</span>
+                        {parseStatus === 'FAILED' && <span role="status">
+                          {parseErrors[latest.parseError ?? ''] ?? 'Không thể đọc nội dung tệp.'}
+                        </span>}
                         <span>Tải lên: {new Date(doc.createdAt).toLocaleDateString('vi-VN')}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Right Actions */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                    {doc.versions.some(v => v.parseStatus === 'READY' && v.status === 'READY') && (
+                      <button type="button" className="button button-secondary" onClick={() => setSourceDocument(doc)}>
+                        Đối chiếu nguồn
+                      </button>
+                    )}
                     {isClean && latest ? (
                       <button
                         type="button"
@@ -751,6 +798,8 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
         </div>
       )}
 
+      {sourceDocument && <EvidenceViewer slug={slug} document={sourceDocument} onClose={() => setSourceDocument(null)} />}
+
       {/* Modals */}
       {showConsentModal && consentStatus && (
         <PolicyConsentModal
@@ -763,9 +812,13 @@ export function DocumentsManagementView({ slug }: { slug: string }) {
       {showUploadModal && (
         <UploadWizardModal
           slug={slug}
-          onSuccess={() => {
+          onSuccess={doc => {
             setShowUploadModal(false)
-            void loadData(true)
+            setDocuments(current => {
+              const updated = [doc, ...current.filter(row => row.id !== doc.id)]
+              writeResource(docsCacheKey, updated)
+              return updated
+            })
           }}
           onClose={() => setShowUploadModal(false)}
         />

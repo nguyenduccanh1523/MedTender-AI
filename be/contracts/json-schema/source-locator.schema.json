@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ParagraphLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "docx_paragraph",
+          "default": "docx_paragraph",
+          "title": "Kind",
+          "type": "string"
+        },
+        "paragraphIndex": {
+          "minimum": 0,
+          "title": "Paragraphindex",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paragraphIndex"
+      ],
+      "title": "ParagraphLocator",
+      "type": "object"
+    },
+    "PdfLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pdf",
+          "default": "pdf",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pageIndex": {
+          "exclusiveMaximum": 200,
+          "minimum": 0,
+          "title": "Pageindex",
+          "type": "integer"
+        },
+        "bbox": {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Bbox",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pageIndex",
+        "bbox"
+      ],
+      "title": "PdfLocator",
+      "type": "object"
+    },
+    "SheetLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "xlsx",
+          "default": "xlsx",
+          "title": "Kind",
+          "type": "string"
+        },
+        "sheet": {
+          "maxLength": 31,
+          "minLength": 1,
+          "title": "Sheet",
+          "type": "string"
+        },
+        "range": {
+          "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}(:[A-Z]{1,3}[1-9][0-9]{0,6})?$",
+          "title": "Range",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sheet",
+        "range"
+      ],
+      "title": "SheetLocator",
+      "type": "object"
+    },
+    "TableLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "docx_table",
+          "default": "docx_table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "tableIndex": {
+          "minimum": 0,
+          "title": "Tableindex",
+          "type": "integer"
+        },
+        "rowIndex": {
+          "minimum": 0,
+          "title": "Rowindex",
+          "type": "integer"
+        },
+        "columnIndex": {
+          "minimum": 0,
+          "title": "Columnindex",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tableIndex",
+        "rowIndex",
+        "columnIndex"
+      ],
+      "title": "TableLocator",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "docx_paragraph": "#/$defs/ParagraphLocator",
+      "docx_table": "#/$defs/TableLocator",
+      "pdf": "#/$defs/PdfLocator",
+      "xlsx": "#/$defs/SheetLocator"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PdfLocator"
+    },
+    {
+      "$ref": "#/$defs/ParagraphLocator"
+    },
+    {
+      "$ref": "#/$defs/TableLocator"
+    },
+    {
+      "$ref": "#/$defs/SheetLocator"
+    }
+  ]
+}

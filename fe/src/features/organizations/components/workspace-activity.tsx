@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 
+import { AnalysisDashboard } from '../../analysis/analysis-dashboard'
 import { ApiError } from '../../../lib/api/client'
 import {
   invalidateResource,
@@ -93,7 +94,7 @@ function matchLogScope(action: string, scope: LogScopeFilter) {
   if (scope === 'CATALOG') return action.startsWith('CATALOG_')
   if (scope === 'ORG') return action.startsWith('ORG_')
   return (
-    action.startsWith('TENDER_') || action.startsWith('LOT_') || action.startsWith('ITEM_')
+    action.startsWith('ANALYSIS_') || action.startsWith('TENDER_') || action.startsWith('LOT_') || action.startsWith('ITEM_')
   )
 }
 
@@ -373,6 +374,8 @@ export function WorkspaceActivityView({ slug }: { slug: string }) {
           </button>
         </div>
       </div>
+
+      {activeSubtab === 'queue' && <AnalysisDashboard key={slug} slug={slug} />}
 
       {activeSubtab === 'queue' ? (
         <section className="surface tender-list-panel" aria-label="Hàng đợi công việc">

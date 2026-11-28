@@ -12,8 +12,8 @@ export class QueueConnectionService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.connection.connect()
     } catch {
-      this.connection.disconnect()
-      throw new Error('Unable to initialize the Redis connection')
+      this.logger.warn('Redis is unavailable at startup. Waiting for reconnection.')
+      return
     }
     this.logger.log('Redis connection is ready')
   }

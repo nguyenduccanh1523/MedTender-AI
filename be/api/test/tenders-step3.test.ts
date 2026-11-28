@@ -63,6 +63,7 @@ describe('Step 03 — Tender, lot, item DTO validation and service rules', () =>
   it('enforces writer roles, blocks duplicate STT in the same lot, and records audit entries', async () => {
     const audits: Array<Record<string, unknown>> = []
     const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       tender: {
         create: jest.fn().mockResolvedValue({
           id: 't-1',

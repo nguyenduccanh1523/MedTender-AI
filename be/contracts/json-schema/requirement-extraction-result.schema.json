@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "ordinal": {
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "rule": {
+          "$ref": "#/$defs/Rule"
+        }
+      },
+      "required": [
+        "ordinal",
+        "rule"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "attribute": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Attribute",
+          "type": "string"
+        },
+        "operator": {
+          "enum": [
+            "GTE",
+            "LTE",
+            "GT",
+            "LT",
+            "EQ",
+            "RANGE",
+            "TEXT"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "expected": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Expected",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 60,
+          "title": "Unit",
+          "type": "string"
+        },
+        "qualifiers": {
+          "maxLength": 4000,
+          "title": "Qualifiers",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attribute",
+        "operator",
+        "expected",
+        "unit",
+        "qualifiers"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "logic": {
+          "enum": [
+            "SINGLE",
+            "AND",
+            "OR",
+            "REVIEW"
+          ],
+          "title": "Logic",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Conditions",
+          "type": "array"
+        },
+        "mandatory": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mandatory"
+        },
+        "flags": {
+          "items": {
+            "const": "NEEDS_REVIEW",
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "logic",
+        "conditions",
+        "mandatory",
+        "flags"
+      ],
+      "title": "Rule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "engine": {
+      "const": "rule-v1",
+      "default": "rule-v1",
+      "title": "Engine",
+      "type": "string"
+    },
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/Candidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "candidates"
+  ],
+  "title": "ExtractionResult",
+  "type": "object"
+}

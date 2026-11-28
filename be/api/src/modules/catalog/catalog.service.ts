@@ -48,6 +48,17 @@ function assertDraftVersion(status: string) {
   }
 }
 
+async function validateCatalogSource(tx: Prisma.TransactionClient, organizationId: string, productId: string,
+  versionId: string | null | undefined) {
+  if (!versionId) return
+  const source = await tx.documentVersion.findFirst({
+    where: { id: versionId, organizationId, status: 'READY', rightsConfirmed: true,
+      fileAsset: { scanStatus: 'CLEAN' }, document: { productId } },
+    select: { id: true },
+  })
+  if (!source) throw new BadRequestException('Phiên bản tài liệu nguồn phải sẵn sàng và thuộc đúng sản phẩm.')
+}
+
 function handleCatalogUnique(error: unknown, conflictMessage: string): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
     throw new ConflictException(conflictMessage)
@@ -812,6 +823,7 @@ export class CatalogService {
         )
       }
 
+      await validateCatalogSource(tx, organizationId, productId, input.documentVersionId)
       await tx.productSpecification.create({
         data: {
           organizationId,
@@ -857,6 +869,7 @@ export class CatalogService {
       })
       if (!spec) throw new NotFoundException('Không tìm thấy thông số kỹ thuật.')
 
+      await validateCatalogSource(tx, organizationId, productId, patch.documentVersionId)
       await tx.productSpecification.update({
         where: { id: specId },
         data: patch,

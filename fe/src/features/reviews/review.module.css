@@ -1,0 +1,24 @@
+.sheet { display: grid; gap: .95rem; min-width: 0; padding: clamp(1rem, 2.6vw, 1.4rem); border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); color: var(--ink); }
+.header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .65rem; }
+.header h3 { margin: 0; color: var(--heading); font-weight: 750; font-size: 1.15rem; line-height: 1.3; }
+.header p, .queue p, .notice { margin: .32rem 0 0; color: var(--muted); font-size: .84rem; }
+.tag { display: inline-flex; padding: .25rem .55rem; border-radius: 1rem; background: var(--accent-soft); color: var(--accent-ink); font-size: .76rem; font-weight: 700; }
+.notice { margin: 0; padding: .66rem .8rem; border-radius: .45rem; background: var(--surface-muted); }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.actions:empty { display: none; }
+.form { display: grid; gap: .65rem; padding: .8rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface-muted); }
+.form label { min-width: 0; display: grid; gap: .3rem; font-size: .8rem; font-weight: 700; }
+.form input, .form select, .form textarea { min-width: 0; width: 100%; padding: .53rem .6rem; border-radius: .44rem; border: 1px solid var(--field-line); background: var(--field-bg); color: var(--ink); font: inherit; }
+.form textarea { resize: vertical; }
+.timeline, .queue { display: grid; list-style: none; padding: 0; margin: 0; gap: .45rem; overflow-wrap: anywhere; }
+.timeline li, .queue li { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .45rem; padding: .58rem 0; border-top: 1px solid var(--line); }
+.timeline li > span { display: grid; gap: .25rem; min-width: 0; font-size: .85rem; }
+.timeline small, .timeline time, .queue small { color: var(--muted); font-size: .76rem; }
+.queue strong { font-size: .92rem; }
+.queue li a { align-self: center; }
+.skeleton { display: grid; gap: .5rem; }
+.skeleton i { height: 1.4rem; border-radius: .4rem; background: var(--surface-muted); }
+.skeleton i:nth-child(2) { width: 72%; }
+.spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

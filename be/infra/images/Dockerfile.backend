@@ -1,0 +1,47 @@
+FROM node:24-bookworm-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app/be
+
+FROM base AS tools
+RUN npm install --global pnpm@12.3.4
+COPY be/package.json be/pnpm-lock.yaml be/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY be/database/prisma ./database/prisma
+COPY be/database/prisma7.config.ts be/database/test-database-url.ts ./database/
+COPY be/tsconfig.base.json ./
+COPY be/api/tsconfig.json be/api/tsconfig.build.json ./api/
+COPY be/api/src ./api/src
+COPY be/worker/tsconfig.json be/worker/tsconfig.build.json ./worker/
+COPY be/worker/src ./worker/src
+COPY be/infra/staging/probe-worker.cjs ./probe-worker.cjs
+COPY be/infra/staging/seed-e2e.ts ./infra/staging/seed-e2e.ts
+RUN pnpm db:generate
+
+FROM tools AS migration
+WORKDIR /app/be/database
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+
+FROM tools AS build
+RUN pnpm exec tsc -p api/tsconfig.build.json && pnpm exec tsc -p worker/tsconfig.build.json
+
+FROM tools AS production-dependencies
+RUN pnpm prune --prod --offline
+
+FROM base AS runtime
+ENV NODE_ENV=production
+COPY --from=production-dependencies --chown=node:node /app/be/node_modules ./node_modules
+RUN mkdir -p /vault && chown node:node /vault
+USER node
+
+FROM runtime AS api
+COPY --from=build --chown=node:node /app/be/api/dist ./api/dist
+ENV API_HOST=0.0.0.0
+WORKDIR /app/be/api
+CMD ["node", "dist/main.js"]
+
+FROM runtime AS worker
+COPY --from=build --chown=node:node /app/be/worker/dist ./worker/dist
+COPY --from=build --chown=node:node /app/be/probe-worker.cjs ./probe-worker.cjs
+WORKDIR /app/be/worker
+CMD ["node", "dist/worker/src/main.js"]

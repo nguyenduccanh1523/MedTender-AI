@@ -1,5 +1,9 @@
 verifyDepsBeforeRun: false
 
+overrides:
+  '@nestjs/platform-express>multer': '^2.5.0'
+  '@prisma/config>effect': '^3.22.1'
+
 allowBuilds:
   '@nestjs/core': false
   '@prisma/engines': true

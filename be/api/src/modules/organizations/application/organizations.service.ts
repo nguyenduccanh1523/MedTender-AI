@@ -29,7 +29,7 @@ import {
 
 const orgFields = { id: true, slug: true, name: true } as const
 
-function parseGovernanceSettings(raw: unknown): OrganizationGovernanceSettingsDto {
+export function parseGovernanceSettings(raw: unknown): OrganizationGovernanceSettingsDto {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
   const classification =
     obj.defaultDataClassification === 'INTERNAL' ||
@@ -38,7 +38,7 @@ function parseGovernanceSettings(raw: unknown): OrganizationGovernanceSettingsDt
       ? obj.defaultDataClassification
       : 'CONFIDENTIAL'
   const rawExternalAi = obj.externalAiPolicy === 'INTERNAL_ONLY' ? 'INTERNAL_ONLY' : 'OFF'
-  const externalAiPolicy = classification === 'INTERNAL' ? rawExternalAi : 'OFF'
+  const externalAiPolicy = process.env.MEDTENDER_PILOT !== '1' && classification === 'INTERNAL' ? rawExternalAi : 'OFF'
   const maxLots =
     typeof obj.maxLotsPerTender === 'number' &&
     Number.isInteger(obj.maxLotsPerTender) &&
@@ -555,6 +555,9 @@ export class OrganizationsService {
           : currentSettings.externalAiPolicy
       if (!['OFF', 'INTERNAL_ONLY'].includes(requestedAiPolicy)) {
         throw new BadRequestException('Chính sách AI bên ngoài không hợp lệ.')
+      }
+      if (process.env.MEDTENDER_PILOT === '1' && requestedAiPolicy !== 'OFF') {
+        throw new BadRequestException('Chế độ pilot yêu cầu AI bên ngoài tắt.')
       }
       const nextAiPolicy = nextClassification === 'INTERNAL' ? requestedAiPolicy : 'OFF'
 

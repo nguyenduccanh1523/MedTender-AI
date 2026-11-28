@@ -7,24 +7,26 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint src tests",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@medtender/contracts": "link:../be/contracts",
     "@tanstack/react-query": "^5",
-    "next": "^16",
+    "next": "^16.4.6",
     "react": "^19",
     "react-dom": "^19",
     "zod": "^4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16",
+    "eslint-config-next": "^16.4.6",
     "jsdom": "^27",
     "postcss": "^8",
     "tailwindcss": "^4",

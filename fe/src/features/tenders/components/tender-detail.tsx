@@ -30,6 +30,8 @@ import {
   type TenderItem,
   type TenderLot,
 } from '../api'
+import { AnalysisWorkbench } from '../../analysis/analysis-workbench'
+import { ExtractionPanel } from '../item-mapping/extraction-panel'
 import { getDocumentDownloadLink, listDocuments, type DocumentDetail } from '../../documents/api'
 import { UploadWizardModal } from '../../documents/components/upload-wizard-modal'
 
@@ -102,7 +104,7 @@ function TrashIcon() {
   )
 }
 
-type DetailTab = 'structure' | 'documents' | 'audits'
+type DetailTab = 'structure' | 'documents' | 'requirements' | 'analysis' | 'audits'
 type AuditActionFilter = 'ALL' | 'TENDER' | 'LOT' | 'ITEM'
 
 const auditFilterLabels: Record<AuditActionFilter, string> = {
@@ -129,10 +131,12 @@ function normalizeAuditResponse(
 export function TenderDetailView({
   slug,
   id,
+  initialRunId,
   onDeleted,
 }: {
   slug: string
   id: string
+  initialRunId?: string
   onDeleted?: () => void
 }) {
   const role = useWorkspaceRole()
@@ -146,7 +150,7 @@ export function TenderDetailView({
   const [lotError, setLotError] = useState('')
   const [itemError, setItemError] = useState('')
 
-  const [activeTab, setActiveTab] = useState<DetailTab>('structure')
+  const [activeTab, setActiveTab] = useState<DetailTab>(initialRunId ? 'analysis' : 'structure')
   const [editingTender, setEditingTender] = useState(false)
   const [lotFormOpen, setLotFormOpen] = useState(false)
   const [editingLotId, setEditingLotId] = useState<string | null>(null)
@@ -269,7 +273,7 @@ export function TenderDetailView({
     if (next === 'audits' && !audits && canSeeAudits) {
       void fetchAudits()
     }
-    if (next === 'documents' && linkedDocs === null) {
+    if ((next === 'documents' || next === 'requirements') && linkedDocs === null) {
       void loadLinkedDocs()
     }
   }
@@ -733,6 +737,12 @@ export function TenderDetailView({
             Tài liệu & E-HSMT
             {linkedDocs && <span className="tender-subtab-badge">{linkedDocs.length}</span>}
           </button>
+          <button type="button" role="tab" aria-selected={activeTab === 'requirements'}
+            className={activeTab === 'requirements' ? 'tender-subtab is-active' : 'tender-subtab'}
+            onClick={() => selectTab('requirements')}>Yêu cầu kỹ thuật</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'analysis'}
+            className={activeTab === 'analysis' ? 'tender-subtab is-active' : 'tender-subtab'}
+            onClick={() => selectTab('analysis')}>Phân tích</button>
           {canSeeAudits && (
             <button
               type="button"
@@ -899,6 +909,19 @@ export function TenderDetailView({
         />
       )}
 
+      {activeTab === 'requirements' && <ExtractionPanel slug={slug} tenderId={id} lots={tender.lots}
+        documents={linkedDocs} canWrite={canWrite || role === 'ANALYST'}
+        onRefresh={() => void loadLinkedDocs()} onImport={() => {
+          void getTender(slug, id).then(next => {
+            writeResource(key, next)
+            setTender(next)
+            syncListCache(next)
+          }).catch(cause => setTenderError(message(cause)))
+        }} />}
+
+      {activeTab === 'analysis' && <AnalysisWorkbench key={`${slug}:${id}`} slug={slug} tenderId={id}
+        lots={tender.lots} initialRunId={initialRunId} canStart={role === 'ANALYST'} />}
+
       {activeTab === 'audits' && canSeeAudits ? (
         <section className="surface tender-audit-panel" aria-label="Nhật ký thay đổi hồ sơ">
           <div className="tender-entry-heading">
@@ -1028,7 +1051,7 @@ export function TenderDetailView({
             </>
           )}
         </section>
-      ) : (
+      ) : activeTab === 'structure' ? (
         <section className="tender-structure" aria-label="Cấu trúc lot và dòng hàng hóa">
           {canWrite && lotFormOpen && (
             <form className="tender-entry-form" onSubmit={addLot} aria-label="Tạo lot">
@@ -1335,7 +1358,7 @@ export function TenderDetailView({
             ))}
           </div>
         </section>
-      )}
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(confirmTarget)}

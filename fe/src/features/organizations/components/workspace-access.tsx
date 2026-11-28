@@ -18,6 +18,7 @@ import { WorkspaceRoleProvider } from '../workspace-permissions'
 type WorkspaceSection =
   | 'overview'
   | 'activity'
+  | 'review'
   | 'tenders'
   | 'catalog'
   | 'documents'
@@ -27,6 +28,7 @@ type WorkspaceSection =
 
 const sectionHeaders: Record<WorkspaceSection, { eyebrow: string; title: string }> = {
   overview: { eyebrow: 'Không gian làm việc', title: 'Tổng quan điều phối' },
+  review: { eyebrow: 'Rà soát độc lập', title: 'Hàng chờ thẩm định' },
   activity: { eyebrow: 'Điều phối theo vai trò', title: 'Hoạt động & Hàng đợi công việc' },
   tenders: { eyebrow: 'Danh mục mua sắm', title: 'Hồ sơ thầu' },
   catalog: { eyebrow: 'Chuẩn hóa kỹ thuật', title: 'Catalog thiết bị & Phiên bản' },
@@ -94,7 +96,9 @@ export function WorkspaceAccess({
       ? 'tenders'
       : pathname.includes('/catalog')
         ? 'catalog'
-        : pathname.includes('/tai-lieu')
+        : pathname.endsWith('/tham-dinh')
+          ? 'review'
+          : pathname.includes('/tai-lieu')
           ? 'documents'
           : pathname.endsWith('/quan-tri-to-chuc')
             ? 'governance'
@@ -110,6 +114,9 @@ export function WorkspaceAccess({
     { href: `/${organization.slug}`, label: 'Tổng quan', icon: '◈', section: 'overview' as const },
     { href: `/${organization.slug}/hoat-dong`, label: 'Hoạt động', icon: '→', section: 'activity' as const },
     { href: `/${organization.slug}/tenders`, label: 'Hồ sơ thầu', icon: '□', section: 'tenders' as const },
+    ...(organization.role === 'REVIEWER'
+      ? [{ href: `/${organization.slug}/tham-dinh`, label: 'Thẩm định', icon: '✓', section: 'review' as const }]
+      : []),
     { href: `/${organization.slug}/catalog`, label: 'Catalog thiết bị', icon: '⊞', section: 'catalog' as const },
     { href: `/${organization.slug}/tai-lieu`, label: 'Tài liệu & Bằng chứng', icon: '▤', section: 'documents' as const },
     ...(canManageTeam

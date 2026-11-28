@@ -1,0 +1,95 @@
+name: Pilot checks
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        run: |
+          npm install -g pnpm@12.3.4
+          pnpm -C be install --frozen-lockfile
+          pnpm -C fe install --frozen-lockfile
+          python -m pip install uv==0.13.10
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr-eng tesseract-ocr-vie
+          cd ai && uv sync --locked
+      - name: Verify contracts, unit tests and builds
+        run: bash be/infra/staging/build-checks.sh
+      - name: Database and Redis integration tests
+        run: |
+          cp .env.example .env
+          cat >> .env <<'ENV'
+          TEST_DATABASE_MIGRATION_URL=postgresql://medtender_dev:medtender_local_only@127.0.0.1:55432/medtender
+          TEST_DATABASE_URL=postgresql://medtender_app:medtender_app_local_only@127.0.0.1:55432/medtender
+          ENV
+          pnpm -C be infra:up
+          pnpm -C be infra:test-db:up
+          pnpm -C be db:local-role
+          pnpm -C be db:test:deploy
+          pnpm -C be test:db
+          pnpm -C be test:redis
+      - name: Check backend dependencies
+        run: pnpm -C be audit --prod --audit-level=high
+      - name: Check frontend dependencies
+        if: success() || failure()
+        run: pnpm -C fe audit --prod --audit-level=high
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install test tools
+        run: |
+          npm install -g pnpm@12.3.4
+          pnpm -C fe install --frozen-lockfile
+          python -m pip install uv==0.13.10
+          (cd ai && uv sync --locked)
+          pnpm -C fe exec playwright install --with-deps chromium
+      - name: Build and migrate isolated staging
+        run: |
+          bash be/infra/staging/make-env.sh "$RUNNER_TEMP/medtender-pilot.env" 3300 "$GITHUB_SHA"
+          docker compose -p medtender-pilot-ci --env-file "$RUNNER_TEMP/medtender-pilot.env" -f be/infra/compose.staging.yaml up --build -d --wait --wait-timeout 120
+      - name: Run browser workflow and recovery drills
+        run: |
+          (
+            set -a
+            source "$RUNNER_TEMP/medtender-pilot.env"
+            set +a
+            export PILOT_E2E_ORIGIN="$APP_ORIGIN"
+            bash be/infra/staging/seed-fixtures.sh medtender-pilot-ci "$RUNNER_TEMP/medtender-pilot.env"
+            pnpm -C fe test:e2e
+          )
+          (cd ai && PYTHONPATH=. .venv/bin/python ../be/infra/staging/benchmark.py)
+          bash be/infra/staging/make-env.sh "$RUNNER_TEMP/medtender-recovery.env" 3301 "$GITHUB_SHA"
+          bash be/infra/staging/upgrade-drill.sh medtender-pilot-upgrade "$RUNNER_TEMP/medtender-recovery.env"
+          bash be/infra/staging/backup-restore.sh medtender-pilot-ci "$RUNNER_TEMP/medtender-pilot.env" medtender-pilot-restore "$RUNNER_TEMP/medtender-recovery.env"
+      - name: Scan staging images
+        if: success() || failure()
+        run: bash be/infra/staging/scan-images.sh "$GITHUB_SHA"
+      - name: Retain synthetic test evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pilot-playwright
+          path: fe/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

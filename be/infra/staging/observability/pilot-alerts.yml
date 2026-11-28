@@ -1,0 +1,37 @@
+groups:
+  - name: medtender-pilot
+    rules:
+      - alert: MedTenderOperationsUnavailable
+        expr: up{job="medtender-api"} == 0 or medtender_operations_dependency_up{job="medtender-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: API metrics or an operations dependency has been unavailable for two minutes
+      - alert: MedTenderApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(medtender_http_request_duration_seconds_bucket{job="medtender-api"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: API p95 exceeds one second
+      - alert: MedTenderApiErrorRatio
+        expr: |
+          sum(rate(medtender_http_requests_total{job="medtender-api",status="5xx"}[5m]))
+          / clamp_min(sum(rate(medtender_http_requests_total{job="medtender-api"}[5m])), 0.001) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: More than five percent of API requests return server errors
+      - alert: MedTenderAnalysisQueueBacklog
+        expr: medtender_redis_queue_waiting{job="medtender-api",queue="analysis"} > 25
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: More than 25 analysis tasks have stayed in the ready queue
+      - alert: MedTenderParserFailures
+        expr: |
+          sum(medtender_job_records{job="medtender-api",kind="document_parse",state="FAILED"})
+          - (sum(medtender_job_records{job="medtender-api",kind="document_parse",state="FAILED"} offset 15m)
+          or vector(0)) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: More than three additional document parse jobs are in FAILED during the last 15 minutes

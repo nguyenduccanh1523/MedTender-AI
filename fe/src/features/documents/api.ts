@@ -108,3 +108,22 @@ export async function suspendIncidentUploader(
     },
   )
 }
+
+function versionPath(slug: string, documentId: string, versionId: string) {
+  return docPath(slug, `/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(versionId)}`)
+}
+
+export function getDocumentSources(
+  slug: string, documentId: string, versionId: string,
+  options: { unit: number; after?: number; signal?: AbortSignal },
+) {
+  const query = new URLSearchParams({ unit: String(options.unit) })
+  if (options.after !== undefined) query.set('after', String(options.after))
+  return api<components['schemas']['DocumentSourcesDto']>(
+    `${versionPath(slug, documentId, versionId)}/sources?${query}`, { signal: options.signal },
+  )
+}
+
+export function documentPageUrl(slug: string, documentId: string, versionId: string, page: number) {
+  return `/api/v1${versionPath(slug, documentId, versionId)}/pdf-pages/${page}`
+}

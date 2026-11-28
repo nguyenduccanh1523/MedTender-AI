@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   DataClassification,
   DocumentType,
+  DocumentParseStatus,
   DocumentVersionStatus,
   FileScanStatus,
 } from '../../database/generated/client'
@@ -58,6 +59,8 @@ export class DocumentVersionSummaryDto {
   @ApiProperty() mimeType!: string
   @ApiProperty() sha256!: string
   @ApiProperty({ enum: FileScanStatus }) scanStatus!: FileScanStatus
+  @ApiPropertyOptional({ enum: DocumentParseStatus }) parseStatus?: DocumentParseStatus
+  @ApiPropertyOptional({ type: String }) parseError?: string
   @ApiProperty({ type: String, nullable: true }) quarantineReason!: string | null
   @ApiProperty() rightsConfirmed!: boolean
   @ApiProperty({ type: Date, nullable: true }) rightsConfirmedAt!: Date | null
@@ -201,4 +204,26 @@ export function validateUploadIntentInput(body: RequestUploadIntentDto): Request
     documentType: body.documentType ?? DocumentType.TENDER_DOC,
     classification: body.classification ?? DataClassification.INTERNAL,
   }
+}
+
+export class DocumentSourceUnitDto {
+  @ApiProperty() label!: string
+  @ApiProperty({ enum: ['TEXT', 'OCR', 'STRUCTURED'] }) method!: string
+  @ApiProperty({ type: [String] }) flags!: string[]
+}
+
+export class DocumentSourceChunkDto {
+  @ApiProperty() ordinal!: number
+  @ApiProperty() unitIndex!: number
+  @ApiProperty() text!: string
+  @ApiProperty({ type: 'object', additionalProperties: true }) locator!: Record<string, unknown>
+}
+
+export class DocumentSourcesDto {
+  @ApiProperty() versionId!: string
+  @ApiProperty() parserVersion!: number
+  @ApiProperty({ type: [String] }) flags!: string[]
+  @ApiProperty({ type: [DocumentSourceUnitDto] }) units!: DocumentSourceUnitDto[]
+  @ApiProperty({ type: [DocumentSourceChunkDto] }) chunks!: DocumentSourceChunkDto[]
+  @ApiProperty({ type: Number, nullable: true }) nextAfter!: number | null
 }

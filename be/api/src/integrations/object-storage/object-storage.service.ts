@@ -5,7 +5,9 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
   HeadObjectCommand,
+  HeadBucketCommand,
 } from '@aws-sdk/client-s3'
+import { createHash } from 'node:crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 
@@ -18,6 +20,8 @@ export interface StorageObjectResult {
 }
 
 export type StorageProviderType = 'local' | 'supabase' | 's3' | 'r2'
+
+export class StoredObjectMismatchError extends Error {}
 
 @Injectable()
 export class ObjectStorageService {
@@ -33,13 +37,9 @@ export class ObjectStorageService {
     const rawProvider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase() as StorageProviderType
     this.provider = ['local', 'supabase', 's3', 'r2'].includes(rawProvider) ? rawProvider : 'local'
 
-    this.supabaseUrl =
-      process.env.SUPABASE_URL || 'https://iwnfxfkcrnqdocdvdook.supabase.co'
-    this.supabaseKey =
-      process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      process.env.SUPABASE_KEY ||
-      process.env.SUPABASE_ANON_KEY ||
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml3bmZ4Zmtjcm5xZG9jZHZkb29rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4MDE0NTAsImV4cCI6MjEwOTM3NzQ1MH0.3umcrrlkiKoLn3ia2rKs7flXRGS4sgXUEg89INSljE8'
+    this.supabaseUrl = process.env.SUPABASE_URL ?? null
+    this.supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY ||
+      process.env.SUPABASE_ANON_KEY || null
 
     // Determine target bucket name
     if (this.provider === 'r2') {
@@ -88,8 +88,11 @@ export class ObjectStorageService {
     }
 
     // Local/Mount storage fallback configuration
+    const apiVault = path.resolve(process.cwd(), '..', 'api', 'storage_vault')
     if (process.env.STORAGE_VAULT_DIR) {
       this.localStorageDir = path.resolve(process.env.STORAGE_VAULT_DIR)
+    } else if (fs.existsSync(apiVault)) {
+      this.localStorageDir = apiVault
     } else if (fs.existsSync(path.resolve(process.cwd(), 'storage_vault'))) {
       this.localStorageDir = path.resolve(process.cwd(), 'storage_vault')
     } else {
@@ -106,6 +109,26 @@ export class ObjectStorageService {
         }
       }
     }
+  }
+
+  async verifyStorage() {
+    if (this.s3Client) {
+      await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucketName }), { abortSignal: AbortSignal.timeout(2000) })
+      return
+    }
+    if (this.provider === 'supabase') {
+      if (!this.supabaseUrl || !this.supabaseKey) throw new Error('Storage is not configured')
+      const response = await fetch(new URL(`/storage/v1/object/list/${this.bucketName}`, this.supabaseUrl), {
+        method: 'POST', signal: AbortSignal.timeout(2000),
+        headers: { Authorization: `Bearer ${this.supabaseKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit: 1 }),
+      })
+      await response.body?.cancel()
+      if (!response.ok) throw new Error('Storage is unavailable')
+      return
+    }
+    if (this.provider !== 'local') throw new Error('Storage is not configured')
+    await fs.promises.access(this.localStorageDir, fs.constants.R_OK | fs.constants.W_OK)
   }
 
   getBucketName(): string {
@@ -222,6 +245,23 @@ export class ObjectStorageService {
       throw new Error(`Object not found in storage: ${key}`)
     }
     return fs.promises.readFile(fullPath)
+  }
+
+  async getVerifiedBuffer(asset: { objectKey: string; sha256: string; sizeBytes: bigint }): Promise<Buffer> {
+    let bytes: Buffer
+    try {
+      bytes = await this.getBuffer(asset.objectKey)
+    } catch (error) {
+      if (this.provider === 'local') throw error
+      // Versions uploaded before a storage-provider switch may still live in the API vault.
+      bytes = await fs.promises.readFile(this.resolveLocalPath(asset.objectKey)).catch(() => { throw error })
+    }
+
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    if (BigInt(bytes.length) !== asset.sizeBytes || digest !== asset.sha256) {
+      throw new StoredObjectMismatchError('The storage object no longer matches the document version.')
+    }
+    return bytes
   }
 
   async deleteObject(key: string): Promise<void> {

@@ -12,7 +12,7 @@ const content: Record<Organization['role'], RoleLandingContent> = {
   BID_MANAGER: { headline: 'Điều phối hồ sơ mua sắm.', focus: 'Tạo RFQ, E-HSMT hoặc hồ sơ nội bộ và theo dõi danh sách tender.', secondary: 'Xem hoạt động', permission: 'Tạo và quản lý hồ sơ thầu, lot, item; xem catalog sản phẩm.' },
   ANALYST: { headline: 'Bắt đầu từ hồ sơ nguồn.', focus: 'Đối chiếu yêu cầu kỹ thuật từ hồ sơ thầu với thông số catalog đã xuất bản.', secondary: 'Xem hoạt động', permission: 'Xem hồ sơ thầu và catalog kỹ thuật; chuẩn bị dữ liệu phân tích.' },
   CATALOG_MANAGER: { headline: 'Chuẩn hóa catalog và phiên bản sản phẩm.', focus: 'Quản lý SKU, tạo phiên bản bất biến và chuẩn hóa thông số kỹ thuật có truy vết nguồn.', secondary: 'Mở Catalog thiết bị', permission: 'Tạo, chỉnh sửa bản nháp và xuất bản phiên bản sản phẩm trong catalog.' },
-  REVIEWER: { headline: 'Nắm bối cảnh trước khi rà soát.', focus: 'Xem hồ sơ thầu; hàng chờ review sẽ mở khi quy trình phân tích được triển khai.', secondary: 'Xem hoạt động', permission: 'Xem hồ sơ thầu; chưa có thao tác phê duyệt analysis.' },
+  REVIEWER: { headline: 'Nắm bối cảnh trước khi rà soát.', focus: 'Mở hồ sơ đã gửi, kiểm chứng trích dẫn và ra quyết định độc lập.', secondary: 'Hàng chờ thẩm định', permission: 'Thẩm định hồ sơ theo chính sách độc lập của tổ chức.' },
   VIEWER: { headline: 'Theo dõi thông tin trong workspace.', focus: 'Xem hồ sơ thầu thuộc tổ chức và các thông tin được chia sẻ.', secondary: 'Xem hoạt động', permission: 'Chỉ xem, không tạo hoặc chỉnh sửa hồ sơ.' },
 }
 
@@ -21,20 +21,21 @@ export function RoleLanding({ organization }: { organization: Organization }) {
   const isOwner = organization.role === 'OWNER'
   const isAdmin = organization.role === 'ADMIN'
   const isCatalogManager = organization.role === 'CATALOG_MANAGER'
+  const isReviewer = organization.role === 'REVIEWER'
   const secondaryHref = isOwner
     ? `/${organization.slug}/quan-tri-to-chuc`
     : isAdmin
       ? `/${organization.slug}/thanh-vien`
       : isCatalogManager
         ? `/${organization.slug}/catalog`
-        : `/${organization.slug}/hoat-dong`
+        : isReviewer ? `/${organization.slug}/tham-dinh` : `/${organization.slug}/hoat-dong`
   const secondaryCopy = isOwner
     ? 'Cấu hình chính sách tuân thủ, hạn mức hệ thống và kiểm toán cấp tổ chức.'
     : isAdmin
       ? 'Xem thành viên và lời mời của tổ chức.'
       : isCatalogManager
         ? 'Quản lý SKU, thông số nguồn và xuất bản phiên bản thiết bị.'
-        : 'Theo dõi phần hoạt động hiện có trong workspace.'
+        : isReviewer ? 'Mở các lần phân tích đã được gửi để thẩm định.' : 'Theo dõi phần hoạt động hiện có trong workspace.'
   return <section className="role-landing" aria-label="Trang bắt đầu workspace">
     <div className="role-landing-intro"><div><p className="eyebrow">{roleLabels[organization.role]} · MedTender workspace</p><h2>{data.headline}</h2><p>{data.focus}</p></div><div className="role-access-badge"><span>Quyền hiện tại</span><strong>{roleLabels[organization.role]}</strong></div></div>
     <div className="role-action-grid">

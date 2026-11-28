@@ -21,22 +21,28 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
           lazyConnect: true,
           connectTimeout: 2000,
           maxRetriesPerRequest: 1,
-          retryStrategy: () => null,
+          commandTimeout: 1600,
+          enableOfflineQueue: false,
+          retryStrategy: attempts => Math.min(attempts * 250, 5000),
         })
 
-        client.on('error', (err) => {
+        const markUnavailable = () => {
           if (this.redisAvailable) {
-            this.logger.warn(`Redis connection lost: ${err.message}. Falling back to in-memory cache.`)
+            this.logger.warn('Redis connection lost. Falling back to in-memory cache.')
           }
           this.redisAvailable = false
+        }
+        client.on('close', markUnavailable)
+        client.on('error', markUnavailable)
+        client.on('ready', () => {
+          this.redisAvailable = true
+          this.memoryCache.clear()
+          this.logger.log('Connected to Redis. L2 cache is active.')
         })
-
-        await client.connect()
         this.redisClient = client
-        this.redisAvailable = true
-        this.logger.log(`Connected to Redis at ${redisUrl}. L2 Distributed Cache is active.`)
+        await client.connect()
       } catch {
-        this.logger.log(`Redis not available at ${redisUrl}. Using high-performance L1 In-Memory Cache.`)
+        this.logger.log('Redis is unavailable. Using in-memory cache.')
       }
     } else {
       this.logger.log('REDIS_URL not configured. Operating in high-performance L1 In-Memory Cache mode.')
@@ -124,13 +130,18 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
     return fresh
   }
 
-  async onModuleDestroy() {
-    if (this.redisClient) {
-      try {
-        await this.redisClient.quit()
-      } catch {
-        // ignore
-      }
+  async verifyRedis() {
+    if (!this.redisAvailable || !this.redisClient || await this.redisClient.ping() !== 'PONG') {
+      throw new Error('Redis is unavailable')
     }
+  }
+
+  async queueDepth(key: string) {
+    if (!this.redisAvailable || !this.redisClient) throw new Error('Redis is unavailable')
+    return this.redisClient.llen(key)
+  }
+
+  onModuleDestroy() {
+    this.redisClient?.disconnect()
   }
 }
